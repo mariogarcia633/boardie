@@ -1,0 +1,17 @@
+{
+  "name": "Boardie",
+  "short_name": "Boardie",
+  "description": "Vuestro próximo viaje, decidido y organizado entre todos, en un solo lugar.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FEFFF9",
+  "theme_color": "#D7EEFB",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
