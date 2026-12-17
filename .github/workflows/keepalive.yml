@@ -1,0 +1,37 @@
+# Mantiene despierto el proyecto gratuito de Supabase de Boardie.
+# Supabase pausa los proyectos gratuitos con poca actividad en 7 días: cada 3 días hacemos una consulta mínima.
+# El día 1 de cada mes deja además un «latido» en el repositorio, para que GitHub no desactive esta tarea.
+name: Mantener Boardie despierto
+
+on:
+  schedule:
+    - cron: '17 9 */3 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  latido:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Consulta mínima a Supabase
+        env:
+          SB_URL: https://xrerylcpdfyannxlhlgm.supabase.co
+          SB_KEY: sb_publishable_lfGrqvtj6FqXzvY8ZsjD5Q_-mT7QExA
+        run: |
+          curl -fsS -X POST "$SB_URL/rest/v1/rpc/ping" \
+            -H "apikey: $SB_KEY" -H "Content-Type: application/json" -d '{}'
+          echo
+      - uses: actions/checkout@v4
+      - name: Latido mensual en el repositorio
+        run: |
+          if [ "$(date -u +%d)" = "01" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            mkdir -p .github
+            date -u +"%Y-%m-%dT%H:%M:%SZ" > .github/latido.txt
+            git config user.name "boardie-latido"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add .github/latido.txt
+            git commit -m "Latido mensual de Boardie" || exit 0
+            git push
+          fi
