@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' blob: data: https://xrerylcpdfyannxlhlgm.supabase.co wss://xrerylcpdfyannxlhlgm.supabase.co https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com https://es.wikipedia.org https://en.wikipedia.org https://commons.wikimedia.org; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; font-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' blob: data: https://xrerylcpdfyannxlhlgm.supabase.co wss://xrerylcpdfyannxlhlgm.supabase.co https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com https://es.wikipedia.org https://en.wikipedia.org https://commons.wikimedia.org https://nominatim.openstreetmap.org; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; font-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Boardie · Viajes en grupo, decididos entre todos</title>
 <meta name="description" content="Vuestro próximo viaje, decidido y organizado entre todos, en un solo lugar. Ideas, votos, plan día a día, reservas y cuentas del grupo, con Bellie.">
@@ -719,13 +719,48 @@ claude-share{--claude-radius:999px;--claude-height:52px;--claude-font-family:"Nu
 .ai-seg .ai-tag2{margin-left:0}
 
 /* fotos reales de las ideas */
-.has-img>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
+.has-img{position:relative;overflow:hidden}
+.has-img>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;pointer-events:none}
 .has-img::after{z-index:2}
 .thumb.has-img::after{display:none}
 .img-cat{position:absolute;left:6px;bottom:6px;z-index:3;width:26px;height:26px;border-radius:9px;display:grid;place-items:center;background:rgba(254,255,249,.92);color:#0D3862}
 .img-cat .i{width:16px!important;height:16px!important;stroke-width:2!important}
 .img-credit{margin:-8px 2px 10px;font-weight:700}
 .img-credit a{color:inherit}
+
+/* días: modo edición (mantener pulsado) */
+.day-w{position:relative;flex:none;display:flex}
+.days.editing .day{animation:jig .12s ease-in-out infinite alternate}
+.days.editing .day-w:nth-child(2n) .day{animation-delay:-.06s}
+@keyframes jig{from{transform:rotate(-2.5deg)}to{transform:rotate(2.5deg)}}
+@media (prefers-reduced-motion:reduce){.days.editing .day{animation:none;outline:2px dashed var(--line)}}
+.day-x{position:absolute;top:-6px;right:-6px;width:26px;height:26px;border-radius:50%;background:var(--bad);color:#fff;display:grid;place-items:center;box-shadow:0 0 0 3px var(--bg);z-index:3}
+.day-x::before{content:"";position:absolute;inset:-9px}
+.day-x .i{width:14px;height:14px;stroke-width:3}
+.days{padding-top:8px}
+.days.editing{padding-right:10px;padding-left:4px}
+/* mapa real */
+.mapwrap.real{padding:0;overflow:hidden}
+.lmap{height:320px;border-radius:24px;background:#E8EEF2;z-index:0}
+.lmap .leaflet-control-attribution{font-size:9px;background:rgba(254,255,249,.8);border-radius:8px 0 0 0}
+.lmap .leaflet-control-zoom a{border-radius:12px!important;color:#0D3862;font-weight:900}
+.lmap .leaflet-control-zoom{border:0!important;box-shadow:0 2px 8px rgba(13,56,98,.18)!important;border-radius:12px;overflow:hidden}
+.lpin{background:none;border:0}
+.lpin svg{display:block;transition:transform .25s cubic-bezier(.3,1.5,.5,1);transform-origin:50% 100%;filter:drop-shadow(0 2px 2px rgba(13,56,98,.25))}
+.lpin.sel svg{transform:scale(1.35)}
+.lpin.approx svg{opacity:.6}
+.lpin.done svg{opacity:.55}
+.mapwrap.real .mnote{position:absolute;left:12px;bottom:12px;z-index:500}
+/* ficha mínima de una parada */
+.stop-hero{height:88px;border-radius:22px;display:grid;place-items:center;background:var(--sc);color:var(--sd);margin-bottom:14px}
+.stop-hero .i{width:42px;height:42px;stroke-width:1.6}
+.sc-pill{display:inline-flex;align-items:center;gap:6px;font-weight:900;font-size:13px;color:var(--sd)}
+.stop-h{font-size:26px;font-weight:900;line-height:1.1;margin:6px 0 8px}
+.stop-meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-weight:800;color:var(--muted);font-size:15px}
+.stop-meta span{display:inline-flex;align-items:center;gap:6px}
+.stop-note{font-weight:600;margin:12px 0 0}
+.stop-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.slink{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:999px;background:var(--card);border:1.5px solid var(--line);font-weight:800;color:var(--ink);text-decoration:none}
 
 </style>
 <script>window.BOARDIE_WEB = {"url": "https://xrerylcpdfyannxlhlgm.supabase.co", "key": "sb_publishable_lfGrqvtj6FqXzvY8ZsjD5Q_-mT7QExA", "app": "https://mariogarcia633.github.io/boardie/", "google": false};</script>
@@ -751,6 +786,7 @@ const sid = x => String(x).replace(/[^A-Za-z0-9_.~:@+-]/g, '-').slice(0, 120);
 const now = () => Date.now();
 
 const ICON = {
+  book: '<path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6.5A2.5 2.5 0 0 0 4 21.5v-2Z"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H19"/>',
   bpin: '<path d="M12 22.5s-7.2-6.4-7.2-12.3a7.2 7.2 0 0 1 14.4 0c0 5.9-7.2 12.3-7.2 12.3Z" fill="#FD6D27" stroke="none"/><circle cx="12" cy="10.2" r="2.9" fill="#FEFFF9" stroke="none"/>',
   route: '<circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>',
   clip: '<path d="m21.4 11.1-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8l8.5-8.5a3.7 3.7 0 0 1 5.2 5.2l-8.5 8.5a1.8 1.8 0 0 1-2.6-2.6l7.8-7.8"/>',
@@ -3086,6 +3122,7 @@ function dayStops(d) {
 const PIN_PATH = 'M17 1C8.2 1 1 8 1 16.6 1 28 17 43 17 43s16-15 16-26.4C33 8 25.8 1 17 1z';
 function mapView(di) {
   const p = T.plan; const d = p.days[di]; const { st, geo } = dayStops(d);
+  if (WEB && typeof realMapView === 'function') return realMapView(di, d, st, geo);
   const W = 360, H = 300, pad = 46;
   const pts = st.map(s => s.ll); const all = pts.length ? pts : [geo ? geo.c : [0, 0]];
   let la0 = Math.min(...all.map(x => x[0])), la1 = Math.max(...all.map(x => x[0])), lo0 = Math.min(...all.map(x => x[1])), lo1 = Math.max(...all.map(x => x[1]));
@@ -3128,7 +3165,10 @@ function mapView(di) {
     ${st.length ? `<span class="mhint">${ic('pin', 'sm')} Arrastra una chincheta si no está en su sitio</span>` : ''}
     ${st.some(s => s.approx) ? `<span class="mnote">${geo ? 'Algunos sitios están en posición aproximada' : 'Mapa esquemático: posiciones aproximadas'}</span>` : ''}
     ${!st.length ? `<div class="mempty"><b>Día libre</b><span>Añade paradas para verlas en el mapa</span></div>` : ''}</div>
-  <div class="mcards drag" id="mcards" data-day="${di}">${st.map((s, n) => { const c = PCATS[s.cat] || PCATS.otro; const lab = n === now_.n && now_.label ? now_.label : ''; return `<button class="mcard ${n === sel ? 'sel' : ''}" data-a="mapCard" data-open="${s.bid ? 'booking' : 'editStop'}" ${s.bid ? `data-id="${esc(s.bid)}"` : `data-day="${di}" data-k="${s.k}"`} data-n="${n}" aria-pressed="${n === sel}" style="--sd:${CDARK[s.cat] || CDARK.otro};--sc:${c.c}"><span class="mn">${n + 1}</span>${lab ? `<span class="mnow">${lab}</span>` : ''}<span class="t">${esc(s.time || '—')}</span><b>${esc(s.title)}</b><span class="sc">${ic(c.i, 'sm')}${esc(c.n)}${s.place ? ' · ' + esc(s.place) : ''}</span>${s.note ? `<span class="mx">${esc(s.note)}</span>` : ''}<span class="mopen">${ic(s.bid ? 'right' : 'edit', 'sm')} ${s.bid ? 'Ver reserva' : 'Editar'}</span></button>`; }).join('')}</div>`;
+  ${mapCardsHtml(st, di, sel, now_)}`;
+}
+function mapCardsHtml(st, di, sel, now_) {
+  return `<div class="mcards drag" id="mcards" data-day="${di}">${st.map((s, n) => { const c = PCATS[s.cat] || PCATS.otro; const lab = n === now_.n && now_.label ? now_.label : ''; return `<button class="mcard ${n === sel ? 'sel' : ''}" data-a="mapCard" data-open="${s.bid ? 'booking' : WEB ? 'openStop' : 'editStop'}" ${s.bid ? `data-id="${esc(s.bid)}"` : `data-day="${di}" data-k="${s.k}"`} data-n="${n}" aria-pressed="${n === sel}" style="--sd:${CDARK[s.cat] || CDARK.otro};--sc:${c.c}"><span class="mn">${n + 1}</span>${lab ? `<span class="mnow">${lab}</span>` : ''}<span class="t">${esc(s.time || '—')}</span><b>${esc(s.title)}</b><span class="sc">${ic(c.i, 'sm')}${esc(c.n)}${s.place ? ' · ' + esc(s.place) : ''}</span>${s.note ? `<span class="mx">${esc(s.note)}</span>` : ''}<span class="mopen">${ic('right', 'sm')} ${s.bid ? 'Ver reserva' : WEB ? 'Ver' : 'Editar'}</span></button>`; }).join('')}</div>`;
 }
 // la parada «del momento»: la que está en marcha si el día es hoy, si no la primera
 function nowStop(d, st) {
@@ -3144,6 +3184,7 @@ function nowStop(d, st) {
 function selectMap(n, scroll = true) {
   const root = NAV.el; if (!root) return; const cards = $('#mcards', root); if (!cards) return;
   (T.mapSel ||= {})[+cards.dataset.day] = n;
+  if (T._lm && T._lm.di === +cards.dataset.day) lmSelect(n, scroll);
   const svg = $('svg.map', root);
   if (svg) $$('.mpin', svg).forEach(g => { const on = +g.dataset.n === n; g.classList.toggle('sel', on); if (on) g.parentNode.appendChild(g); });
   $$('.mcard', cards).forEach(c => { const on = +c.dataset.n === n; c.classList.toggle('sel', on); c.setAttribute('aria-pressed', String(on)); });
@@ -3316,8 +3357,8 @@ function tabPlan() {
   T.day = Math.max(0, Math.min(T.day, p.days.length - 1));
   const placed = new Set(p.days.flatMap(x => (x.items || []).map(it => it.ideaId)).filter(Boolean));
   const left = chosen.filter(i => !placed.has(i.id));
-  return `<div class="row" style="margin:4px 0 8px;gap:8px"><span class="grow"></span><button class="iconbtn flat" data-a="planMenu" aria-label="Opciones del plan">${ic('sliders')}</button></div>
-  <div class="days drag" role="tablist">${p.days.map((x, k) => { const dt = pd(x.date); return `<button class="day" role="tab" data-a="pickDay" data-k="${k}" aria-selected="${k === T.day}"><small>${dt ? dt.toLocaleDateString('es-ES', { weekday: 'short' }) : 'Día'}</small><b>${dt ? dt.getDate() : k + 1}</b><small>${dt ? dt.toLocaleDateString('es-ES', { month: 'short' }) : ''}</small></button>`; }).join('')}<button class="day" data-a="addDay" aria-label="Añadir día" style="justify-content:center;align-content:center">${ic('plus')}</button></div>
+  return `<div class="days drag${T.dayEdit ? ' editing' : ''}" role="tablist" id="dayStrip">${p.days.map((x, k) => { const dt = pd(x.date); return `<div class="day-w"><button class="day" role="tab" data-a="pickDay" data-k="${k}" aria-selected="${k === T.day}"><small>${dt ? dt.toLocaleDateString('es-ES', { weekday: 'short' }) : 'Día'}</small><b>${dt ? dt.getDate() : k + 1}</b><small>${dt ? dt.toLocaleDateString('es-ES', { month: 'short' }) : ''}</small></button>${T.dayEdit && p.days.length > 1 ? `<button class="day-x" data-a="delDayX" data-k="${k}" aria-label="Borrar el día ${k + 1}">${ic('x', 'sm')}</button>` : ''}</div>`; }).join('')}${T.dayEdit ? '' : `<button class="day" data-a="addDay" aria-label="Añadir día" style="justify-content:center;align-content:center">${ic('plus')}</button>`}</div>
+  ${T.dayEdit ? `<p class="hint center" style="margin:4px 0 0">Toca la ✕ para borrar un día · toca fuera para terminar</p>` : ''}
   <div class="seg sm" role="tablist" style="margin:10px 0 4px">${[['lista', 'Lista', 'cal'], ['mapa', 'Mapa', 'pin']].map(([v, n, i]) => `<button role="tab" class="${T.planView === v ? 'on' : ''}" aria-selected="${T.planView === v}" data-a="planView" data-v="${v}">${ic(i, 'sm')}${n}</button>`).join('')}</div>
   ${T.planView === 'mapa' ? `<div class="in-fade"><div class="row" style="margin:8px 2px 10px"><span class="grow"><span class="small muted" style="font-weight:800;display:block">Día ${T.day + 1}${p.days[T.day].date ? ' · ' + esc(fmtD(p.days[T.day].date, { weekday: 'long', day: 'numeric', month: 'long' })) : ''}</span><span style="font-size:22px;font-weight:900;line-height:1.1;display:block">${esc(p.days[T.day].title || 'Sin título')}</span></span></div>${mapView(T.day)}</div>` : `<div class="dcar" id="dcar">${p.days.map(dayPanel).join('')}</div>
   ${p.days.length > 1 ? `<p class="hint center" style="margin-top:6px">${ic('swap', 'sm')} Desliza para cambiar de día · arrastra el punto para reordenar</p>` : `<p class="hint center" style="margin-top:6px">Arrastra el punto de la izquierda para reordenar</p>`}`}
@@ -3326,7 +3367,7 @@ function tabPlan() {
 const stopCat = it => (it.cat && PCATS[it.cat]) ? it.cat : ((T.ideas.find(i => i.id === it.ideaId) || {}).cat || 'otro');
 function stopHtml(it, k, di) {
   const ck = stopCat(it), c = PCATS[ck] || PCATS.otro;
-  return `<div class="row srow" data-k="${k}" style="align-items:flex-start;gap:8px;--sd:${CDARK[ck] || CDARK.otro}"><span class="grip" data-day="${di}" role="button" tabindex="0" aria-label="Arrastrar para mover «${esc(it.title)}»"></span><button class="stop ${it.done ? 'done' : ''}" data-a="editStop" data-day="${di}" data-k="${k}" style="--sc:${c.c};--sd:${CDARK[ck] || CDARK.otro}"><span class="row" style="gap:6px"><span class="t">${esc(it.time || '—')}</span><span class="sc">${ic(c.i, 'sm')}${esc(c.n)}</span></span><h4>${esc(it.title)}</h4>${it.note ? `<p>${esc(it.note)}</p>` : ''}${it.place || it.ideaId ? `<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:4px">${it.place ? `<span class="tag">${ic('pin', 'sm')}${esc(it.place)}</span>` : ''}${it.ideaId && T.ideas.some(i => i.id === it.ideaId) ? `<span class="tag">${ic('idea', 'sm')}Idea del grupo</span>` : ''}${it.id && filesOf('stop', it.id).length ? `<span class="tag">${ic('clip', 'sm')}${filesOf('stop', it.id).length} ${filesOf('stop', it.id).length === 1 ? 'documento' : 'documentos'}</span>` : ''}</div>` : (it.id && filesOf('stop', it.id).length ? `<div class="row" style="gap:6px;margin-top:4px"><span class="tag">${ic('clip', 'sm')}${filesOf('stop', it.id).length} ${filesOf('stop', it.id).length === 1 ? 'documento' : 'documentos'}</span></div>` : '')}</button><button class="check" data-a="doneStop" data-day="${di}" data-k="${k}" aria-pressed="${!!it.done}" aria-label="Marcar como hecho" style="margin-top:12px">${ic('check', 'sm')}</button></div>`;
+  return `<div class="row srow" data-k="${k}" style="align-items:flex-start;gap:8px;--sd:${CDARK[ck] || CDARK.otro}"><span class="grip" data-day="${di}" role="button" tabindex="0" aria-label="Arrastrar para mover «${esc(it.title)}»"></span><button class="stop ${it.done ? 'done' : ''}" data-a="${WEB ? 'openStop' : 'editStop'}" data-day="${di}" data-k="${k}" style="--sc:${c.c};--sd:${CDARK[ck] || CDARK.otro}"><span class="row" style="gap:6px"><span class="t">${esc(it.time || '—')}</span><span class="sc">${ic(c.i, 'sm')}${esc(c.n)}</span></span><h4>${esc(it.title)}</h4>${it.note ? `<p>${esc(it.note)}</p>` : ''}${it.place || it.ideaId ? `<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:4px">${it.place ? `<span class="tag">${ic('pin', 'sm')}${esc(it.place)}</span>` : ''}${it.ideaId && T.ideas.some(i => i.id === it.ideaId) ? `<span class="tag">${ic('idea', 'sm')}Idea del grupo</span>` : ''}${it.id && filesOf('stop', it.id).length ? `<span class="tag">${ic('clip', 'sm')}${filesOf('stop', it.id).length} ${filesOf('stop', it.id).length === 1 ? 'documento' : 'documentos'}</span>` : ''}</div>` : (it.id && filesOf('stop', it.id).length ? `<div class="row" style="gap:6px;margin-top:4px"><span class="tag">${ic('clip', 'sm')}${filesOf('stop', it.id).length} ${filesOf('stop', it.id).length === 1 ? 'documento' : 'documentos'}</span></div>` : '')}</button><button class="check" data-a="doneStop" data-day="${di}" data-k="${k}" aria-pressed="${!!it.done}" aria-label="Marcar como hecho" style="margin-top:12px">${ic('check', 'sm')}</button></div>`;
 }
 function dayPanel(d, di) {
   const flights = d.date ? T.bookings.filter(b => b.type === 'vuelo' && b.date === d.date) : [];
@@ -3420,9 +3461,42 @@ function initCarousel(root) {
 }
 function afterTripRender(el) {
   if (!el) return;
-  initCarousel(el); initStopDrag(el); initDeck(el); initMapCards(el); initPinDrag(el); $$('.drag,.chips,.members,.days', el).forEach(x => dragScroll(x, false)); animateBoards(el); maybePlanIntro();
+  initCarousel(el); initStopDrag(el); initDeck(el); initMapCards(el); initPinDrag(el); initDayPress(el); if (WEB && typeof initRealMap === 'function') initRealMap(el); $$('.drag,.chips,.members,.days', el).forEach(x => dragScroll(x, false)); animateBoards(el); maybePlanIntro();
 }
-ACT.pickDay = t => { T.day = +t.dataset.k; T.dayTouched = true; if (T.planView === 'mapa') return rerender(); const car = $('#dcar', NAV.el); if (car) car.scrollTo({ left: T.day * car.clientWidth, behavior: 'smooth' }); syncDayChips(NAV.el); };
+// mantener pulsado un día: modo edición para borrarlo (como en el inicio del móvil)
+function initDayPress(root) {
+  const strip = $('#dayStrip', root); if (!strip || strip._lp) return; strip._lp = true;
+  let tm = null, x0 = 0, y0 = 0;
+  const cancel = () => { clearTimeout(tm); tm = null; };
+  strip.addEventListener('pointerdown', e => {
+    if (T.dayEdit || !e.target.closest('.day[data-k]')) return;
+    x0 = e.clientX; y0 = e.clientY; cancel();
+    tm = setTimeout(() => { tm = null; T.dayEdit = true; T._lpAt = Date.now(); try { navigator.vibrate && navigator.vibrate(18); } catch { } rerender(); }, 480);
+  });
+  strip.addEventListener('pointermove', e => { if (tm && Math.hypot(e.clientX - x0, e.clientY - y0) > 8) cancel(); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => strip.addEventListener(ev, cancel));
+  strip.addEventListener('contextmenu', e => e.preventDefault());
+}
+// tocar fuera de los días sale del modo edición
+document.addEventListener('pointerdown', e => {
+  if (!T.dayEdit) return;
+  if (!e.target.closest || e.target.closest('.day-w') || e.target.closest('#layer')) return;
+  T.dayEdit = false; rerender();
+  // ese toque solo sirve para salir del modo edición
+  const eat = ev => { ev.stopPropagation(); ev.preventDefault(); };
+  document.addEventListener('click', eat, { capture: true, once: true });
+  setTimeout(() => document.removeEventListener('click', eat, true), 600);
+}, true);
+ACT.delDayX = async t => {
+  const k = +t.dataset.k; const d = T.plan.days[k]; if (!d) return;
+  const n = (d.items || []).length;
+  if (n && !await dialog({ title: `¿Borrar el día ${k + 1}?`, text: `Tiene ${n} ${n === 1 ? 'parada' : 'paradas'}. Las ideas elegidas volverán a «Elegidas sin día».`, ok: 'Borrar el día', danger: true })) return;
+  savePlan(p => { p.days.splice(k, 1); });
+  T.day = Math.max(0, Math.min(T.day, T.plan.days.length - 1)); if (T.plan.days.length <= 1) T.dayEdit = false; rerender();
+  toast(`Día ${k + 1} borrado`);
+};
+ACT.pickDay = t => {
+  if (T.dayEdit || (T._lpAt && Date.now() - T._lpAt < 600)) return; T.day = +t.dataset.k; T.dayTouched = true; if (T.planView === 'mapa') return rerender(); const car = $('#dcar', NAV.el); if (car) car.scrollTo({ left: T.day * car.clientWidth, behavior: 'smooth' }); syncDayChips(NAV.el); };
 const planPath = () => `trips/${T.id}/plan/current`;
 function savePlan(mut) { const p = structuredClone(T.plan); mut(p); p.updatedAt = now(); p.updatedBy = ME(); T.plan = p; rerender(); return Store.set(planPath(), p).catch(() => { }); }
 const dayOf = t => { if (t.dataset.day != null) T.day = +t.dataset.day; };
@@ -4083,9 +4157,10 @@ ACT.chatSugg = () => { };
 // ===== AJUSTES DEL VIAJE =====
 ACT.tripMenu = () => {
   const t = T.trip; if (!t) return; const owner = t.createdBy === S.uid;
-  if (T.id === DEMO_ID) return openSheet({ title: 'Viaje de demostración', html: `<div class="say"><img src="${IMG('guino')}" alt=""><div class="bubble">Esto es una demo: puedes votar, editar, montar el plan o escanear tickets. Nada se guarda ni lo ve nadie más.</div></div><div class="menu"><button data-a="editTrip">${ic('edit')}<span class="grow">Editar nombre, destino, fechas y monedas</span>${ic('right', 'sm')}</button><button data-a="wrapped">${ic('trophy')}<span class="grow">Resumen del viaje</span>${ic('right', 'sm')}</button><button data-a="resetDemo">${ic('refresh')}<span class="grow">Reiniciar la demo</span></button><button data-a="back">${ic('logout')}<span class="grow">Salir de la demo</span></button></div>` });
+  const planOpts = T.tab === 'plan' && T.plan && (T.plan.days || []).length ? `<div class="grp-h" style="margin-top:0">Plan</div><div class="menu" style="margin-bottom:16px"><button data-a="genPlan">${ic('spark')}<span class="grow">Rehacer con Bellie</span>${ic('right', 'sm')}</button><button data-a="icsExport">${ic('cal')}<span class="grow">Añadir al calendario del móvil</span>${ic('right', 'sm')}</button><button data-a="copyPlan">${ic('copy')}<span class="grow">Copiar el plan como texto</span></button><button data-a="clearPlan" style="color:var(--bad)">${ic('trash')}<span class="grow">Borrar el itinerario</span></button></div><div class="grp-h">Viaje</div>` : '';
+  if (T.id === DEMO_ID) return openSheet({ title: 'Viaje de demostración', html: `${planOpts}<div class="say"><img src="${IMG('guino')}" alt=""><div class="bubble">Esto es una demo: puedes votar, editar, montar el plan o escanear tickets. Nada se guarda ni lo ve nadie más.</div></div><div class="menu"><button data-a="editTrip">${ic('edit')}<span class="grow">Editar nombre, destino, fechas y monedas</span>${ic('right', 'sm')}</button><button data-a="wrapped">${ic('trophy')}<span class="grow">Resumen del viaje</span>${ic('right', 'sm')}</button><button data-a="resetDemo">${ic('refresh')}<span class="grow">Reiniciar la demo</span></button><button data-a="back">${ic('logout')}<span class="grow">Salir de la demo</span></button></div>` });
   openSheet({
-    title: 'Ajustes del viaje', html: `<div class="trip" style="margin-bottom:14px;pointer-events:none">${tripCard({ ...t, id: T.id }, T.members).replace(/^<button[^>]*>|<\/button>$/g, '')}</div>
+    title: 'Ajustes del viaje', html: `${planOpts}<div class="trip" style="margin-bottom:14px;pointer-events:none">${tripCard({ ...t, id: T.id }, T.members).replace(/^<button[^>]*>|<\/button>$/g, '')}</div>
     <div class="menu">
       <button data-a="editTrip">${ic('edit')}<span class="grow">Editar nombre, destino, fechas y monedas</span>${ic('right', 'sm')}</button>
       <button data-a="wrapped">${ic('trophy')}<span class="grow">Resumen del viaje</span>${ic('right', 'sm')}</button>
@@ -4701,6 +4776,126 @@ ACT.aiOff = async () => {
   if (!await dialog({ title: '¿Quitar tu IA?', text: 'Bellie seguirá funcionando sin IA. Puedes volver a conectarla cuando quieras.', ok: 'Quitar' })) return;
   lsSet(AI_KEY, null); S.ai = null; closeSheet(); toast('IA desconectada'); rerender();
 };
+
+// ===== mapa real (Leaflet + mapa de CARTO con datos de OpenStreetMap) =====
+let LEAFLET_P = null;
+function ensureLeaflet() {
+  if (window.L && window.L.map) return Promise.resolve(window.L);
+  if (LEAFLET_P) return LEAFLET_P;
+  LEAFLET_P = new Promise((res, rej) => {
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'vendor/leaflet.css'; document.head.appendChild(css);
+    const s = document.createElement('script'); s.src = 'vendor/leaflet.js'; s.onload = () => res(window.L); s.onerror = rej; document.head.appendChild(s);
+  });
+  return LEAFLET_P;
+}
+function realMapView(di, d, st, geo) {
+  const now_ = nowStop(d, st); const sel = Math.min(st.length - 1, Math.max(0, (T.mapSel && T.mapSel[di] != null) ? T.mapSel[di] : now_.n));
+  const pending = st.some(s => s.approx && !s.bid);
+  return `<div class="mapwrap real"><div id="lmap" class="lmap" data-day="${di}" data-sel="${sel}" aria-label="Mapa del día ${di + 1}"></div>
+    ${pending ? `<span class="mnote" id="geoNote">${ic('pin', 'sm')} Buscando la ubicación exacta…</span>` : ''}
+    ${!st.length ? `<div class="mempty"><b>Día libre</b><span>Añade paradas para verlas en el mapa</span></div>` : ''}</div>
+  ${mapCardsHtml(st, di, sel, now_)}`;
+}
+const pinSvg = (s, n) => {
+  const c = PCATS[s.cat] || PCATS.otro; const col = CDARK[s.cat] || CDARK.otro;
+  return `<svg viewBox="-2 -2 38 50" width="38" height="50" aria-hidden="true"><ellipse cx="17" cy="44" rx="8" ry="3" fill="rgba(13,56,98,.25)"/><path d="${PIN_PATH}" fill="${col}" stroke="#FEFFF9" stroke-width="2"/><circle cx="17" cy="16.5" r="11.5" fill="#FEFFF9"/><g transform="translate(9.5 9) scale(.62)" stroke="${col}" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${ICON[c.i]}</g><circle cx="29" cy="5" r="8" fill="#0D3862"/><text x="29" y="8.6" text-anchor="middle" font-size="10" font-weight="900" fill="#FEFFF9" font-family="Nunito,sans-serif">${n + 1}</text></svg>`;
+};
+async function initRealMap(root) {
+  const el = $('#lmap', root); if (!el || el._init) return; el._init = true;
+  let L; try { L = await ensureLeaflet(); } catch { el.innerHTML = '<div class="mempty"><b>No se pudo cargar el mapa</b><span>Comprueba la conexión</span></div>'; return; }
+  if (!el.isConnected) return;
+  const di = +el.dataset.day; const d = T.plan && T.plan.days[di]; if (!d) return;
+  const { st } = dayStops(d);
+  const map = L.map(el, { zoomControl: false, attributionControl: true, scrollWheelZoom: false, tap: true });
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { subdomains: 'abcd', maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>' }).addTo(map);
+  L.control.zoom({ position: 'topright' }).addTo(map);
+  const markers = st.map((s, n) => {
+    const m = L.marker(s.ll, { icon: L.divIcon({ className: 'lpin' + (s.approx ? ' approx' : '') + (s.done ? ' done' : ''), html: pinSvg(s, n), iconSize: [38, 50], iconAnchor: [19, 48] }), draggable: !s.bid && !ro(), keyboard: true, title: (s.time ? s.time + ' ' : '') + s.title });
+    m.on('click', () => selectMap(n));
+    m.on('dragend', () => { const p = m.getLatLng(); savePlan(pl => { const it = pl.days[di] && pl.days[di].items[s.k]; if (it) it.ll = [+p.lat.toFixed(5), +p.lng.toFixed(5)]; }); toast('Ubicación corregida para todo el grupo'); });
+    return m.addTo(map);
+  });
+  if (st.length > 1) L.polyline(st.map(s => s.ll), { color: '#0D3862', weight: 3, opacity: .55, dashArray: '2 8', lineCap: 'round' }).addTo(map);
+  const t = T.trip || {};
+  if (st.length) map.fitBounds(L.latLngBounds(st.map(s => s.ll)).pad(.25), { maxZoom: 15 });
+  else map.setView(Array.isArray(t.ll) ? t.ll : [40.4168, -3.7038], Array.isArray(t.ll) ? 13 : 5);
+  T._lm = { di, map, markers, st };
+  lmSelect(+el.dataset.sel || 0, false);
+  setTimeout(() => map.invalidateSize(), 60);
+  geocodeDay(di);
+}
+function lmSelect(n, pan = true) {
+  const lm = T._lm; if (!lm) return;
+  lm.markers.forEach((m, k) => { const e = m.getElement(); if (e) e.classList.toggle('sel', k === n); m.setZIndexOffset(k === n ? 1000 : 0); });
+  if (pan && lm.markers[n]) lm.map.panTo(lm.markers[n].getLatLng(), { animate: true });
+}
+// ubicación real de cada parada (Nominatim, de OpenStreetMap): una petición por segundo y se guarda en el plan
+const GEO_DONE = new Set();
+async function nominatim(q, near) {
+  const vb = near ? `&viewbox=${near[1] - .35},${near[0] + .25},${near[1] + .35},${near[0] - .25}&bounded=1` : '';
+  const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=es&q=${encodeURIComponent(q)}${vb}`);
+  if (!r.ok) return null; const j = await r.json(); return j && j[0] ? [+(+j[0].lat).toFixed(5), +(+j[0].lon).toFixed(5)] : null;
+}
+async function geocodeDay(di) {
+  const key = T.id + '/' + di; if (GEO_DONE.has(key) || ro() || T.id === DEMO_ID) return; GEO_DONE.add(key);
+  const t = T.trip || {}; if (!t.dest) return;
+  let center = Array.isArray(t.ll) ? t.ll : null;
+  if (!center) { try { center = await nominatim(t.dest); } catch { } if (center) { Store.update('trips/' + T.id, { ll: center }).catch(() => { }); await sleep(1100); } }
+  const d = T.plan && T.plan.days[di]; if (!d) return;
+  const found = {};
+  for (const [k, it] of (d.items || []).entries()) {
+    if (Array.isArray(it.ll) || it.geo === 'none' || it.cat === 'vuelo') continue;
+    let ll = null;
+    for (const q of [it.place && `${it.title}, ${it.place}, ${t.dest}`, it.place && `${it.place}, ${t.dest}`, `${it.title}, ${t.dest}`].filter(Boolean)) {
+      try { ll = await nominatim(q, center); } catch { }
+      await sleep(1100);
+      if (ll) break;
+    }
+    found[it.id || 'k' + k] = { k, ll };
+  }
+  if (!Object.keys(found).length) { const n = $('#geoNote'); if (n) n.remove(); return; }
+  savePlan(p => { const items = p.days[di] && p.days[di].items || []; for (const [id, f] of Object.entries(found)) { const it = items.find((x, kk) => (x.id || 'k' + kk) === id) || items[f.k]; if (!it || Array.isArray(it.ll)) continue; if (f.ll) it.ll = f.ll; else it.geo = 'none'; } });
+}
+
+// ===== ficha mínima de una parada del plan, con enlaces útiles =====
+function stopLinks(it, idea) {
+  const t = T.trip || {}; const ck = stopCat(it);
+  const where = [it.title, it.place, t.dest].filter(Boolean).join(', ');
+  const dest = Array.isArray(it.ll) ? it.ll.join(',') : where;
+  const L = [];
+  const maps = { i: 'pin', n: ck === 'comida' ? 'Reseñas y horario' : 'Ver en el mapa', u: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(where)}` };
+  const go = { i: 'route', n: 'Cómo llegar', u: `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dest)}` };
+  const web = idea && idea.link && /^https:\/\//.test(idea.link) ? { i: 'link', n: 'Web', u: idea.link } : null;
+  const wiki = idea && idea.img && idea.img.src === 'Wikipedia' && idea.img.page ? { i: 'book', n: 'Saber más', u: idea.img.page } : { i: 'book', n: 'Saber más', u: `https://es.wikipedia.org/w/index.php?search=${encodeURIComponent([it.title, t.dest].filter(Boolean).join(' '))}` };
+  if (ck === 'cultura') L.push(web, wiki, go);
+  else if (ck === 'comida') L.push(maps, web, go);
+  else if (ck === 'naturaleza' || ck === 'aventura') L.push(go, maps, wiki);
+  else if (ck === 'traslado' || ck === 'alojamiento') L.push(go);
+  else L.push(maps, web, go);
+  return L.filter(Boolean);
+}
+ACT.openStop = t => { dayOf(t); openStopSheet(T.day, +t.dataset.k); };
+function openStopSheet(di, k) {
+  openSheet({
+    title: '', live: () => {
+      const d = T.plan && T.plan.days[di]; const it = d && (d.items || [])[k];
+      if (!it) return `<div class="empty"><h3>Esta parada ya no está</h3></div>`;
+      const ck = stopCat(it), c = PCATS[ck] || PCATS.otro; const idea = T.ideas.find(i => i.id === it.ideaId);
+      const docs = it.id ? filesOf('stop', it.id) : [];
+      const head = idea && ideaImg(idea) ? ideaThumb(idea, 'detail-img') : `<div class="stop-hero" style="--sc:${c.c};--sd:${CDARK[ck] || CDARK.otro}">${ic(c.i)}</div>`;
+      const meta = [it.time && `${ic('clock', 'sm')}${esc(it.time)}`, it.place && `${ic('pin', 'sm')}${esc(it.place)}`].filter(Boolean);
+      return `${head}
+      <span class="sc-pill" style="--sd:${CDARK[ck] || CDARK.otro}">${ic(c.i, 'sm')}${esc(c.n)}</span>
+      <h2 class="stop-h">${esc(it.title)}</h2>
+      ${meta.length ? `<div class="stop-meta">${meta.map(m => `<span>${m}</span>`).join('')}</div>` : ''}
+      ${it.note ? `<p class="stop-note">${esc(it.note)}</p>` : ''}
+      <div class="stop-links">${stopLinks(it, idea).map(l => `<a class="slink" href="${esc(l.u)}" target="_blank" rel="noopener">${ic(l.i, 'sm')}${esc(l.n)}</a>`).join('')}</div>
+      ${docs.length ? `<div class="grp-h">Documentos</div>${docsBlock('stop', it.id, 'Añadir otro')}` : ''}
+      <div class="two" style="margin-top:16px"><button class="btn ${it.done ? 'sec' : ''}" data-a="doneStop" data-day="${di}" data-k="${k}">${ic('check', 'sm')} ${it.done ? 'Hecho' : 'Marcar hecho'}</button><button class="btn sec" data-a="editStopFromSheet" data-day="${di}" data-k="${k}">${ic('edit', 'sm')} Editar</button></div>`;
+    }
+  });
+}
+ACT.editStopFromSheet = t => { closeSheet(true); dayOf(t); setTimeout(() => stopForm(+t.dataset.k), 120); };
 
 boot();
 }
