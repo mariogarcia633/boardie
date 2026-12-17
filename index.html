@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' blob: data: https://xrerylcpdfyannxlhlgm.supabase.co wss://xrerylcpdfyannxlhlgm.supabase.co https://api.anthropic.com; img-src 'self' data: blob: https://xrerylcpdfyannxlhlgm.supabase.co; style-src 'self' 'unsafe-inline'; font-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' blob: data: https://xrerylcpdfyannxlhlgm.supabase.co wss://xrerylcpdfyannxlhlgm.supabase.co https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com; img-src 'self' data: blob: https://xrerylcpdfyannxlhlgm.supabase.co; style-src 'self' 'unsafe-inline'; font-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Boardie · Viajes en grupo, decididos entre todos</title>
 <meta name="description" content="Vuestro próximo viaje, decidido y organizado entre todos, en un solo lugar. Ideas, votos, plan día a día, reservas y cuentas del grupo, con Bellie.">
@@ -701,6 +701,19 @@ claude-share{--claude-radius:999px;--claude-height:52px;--claude-font-family:"Nu
 .ai-cta{display:flex;gap:12px;align-items:flex-start}
 .ai-cta img{width:64px;flex:none}
 
+/* inicio en modo editar */
+.trip-edit{position:relative}
+.list.editing .trip{animation:wob .5s ease-in-out infinite alternate}
+.list.editing .trip-edit:nth-child(2n) .trip{animation-delay:-.25s}
+@keyframes wob{from{transform:rotate(-.6deg)}to{transform:rotate(.6deg)}}
+@media (prefers-reduced-motion:reduce){.list.editing .trip{animation:none}}
+.te-acts{position:absolute;top:-8px;right:-6px;display:flex;gap:8px;z-index:2}
+.te-b{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;box-shadow:0 0 0 3px var(--bg),var(--shadow)}
+.te-b.share{background:var(--ink);color:var(--bg)}
+.te-b.del{background:var(--bad);color:#fff}
+.adv summary{cursor:pointer;font-weight:800;font-size:14px;color:var(--muted);min-height:36px;display:flex;align-items:center}
+.tab .i{width:26px;height:26px}
+
 </style>
 <script>window.BOARDIE_WEB = {"url": "https://xrerylcpdfyannxlhlgm.supabase.co", "key": "sb_publishable_lfGrqvtj6FqXzvY8ZsjD5Q_-mT7QExA", "app": "https://mariogarcia633.github.io/boardie/", "google": false};</script>
 <script src="vendor/supabase.js"></script>
@@ -725,6 +738,7 @@ const sid = x => String(x).replace(/[^A-Za-z0-9_.~:@+-]/g, '-').slice(0, 120);
 const now = () => Date.now();
 
 const ICON = {
+  bpin: '<path d="M12 22.5s-7.2-6.4-7.2-12.3a7.2 7.2 0 0 1 14.4 0c0 5.9-7.2 12.3-7.2 12.3Z" fill="#FD6D27" stroke="none"/><circle cx="12" cy="10.2" r="2.9" fill="#FEFFF9" stroke="none"/>',
   route: '<circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>',
   clip: '<path d="m21.4 11.1-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8l8.5-8.5a3.7 3.7 0 0 1 5.2 5.2l-8.5 8.5a1.8 1.8 0 0 1-2.6-2.6l7.8-7.8"/>',
   upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>',
@@ -1352,11 +1366,54 @@ SCREENS.home = {
       <div class="hero" style="padding-left:16px;padding-bottom:150px;text-align:left"><h2>Un tablero para cada viaje</h2><p>Crea el viaje, invita a tu grupo y empezad a soltar ideas. Yo os ayudo a ordenarlas.</p><img src="${IMG('hero')}" alt="" class="wave" style="left:auto;right:12px;width:160px"></div>
       <div class="stack" style="margin-top:16px"><button class="btn" data-a="go" data-to="newtrip">${ic('plus')} Crear un viaje</button><button class="btn sec" data-a="go" data-to="join">${ic('key')} Tengo un código de invitación</button></div>
       <div class="sec-h"><h2>¿Quieres verlo en marcha?</h2></div>${demoCard()}`;
-    return `${ro}${loc}${hello}<div class="list">${trips.map(t => tripCard(t, H.mem[t.id] || [])).join('')}</div>
+    return `${ro}${loc}${hello}<div class="sec-h row" style="margin-top:0"><h2 class="grow">Tus viajes</h2><button class="btn sm auto ${H.edit ? '' : 'soft'}" data-a="homeEdit">${H.edit ? `${ic('check', 'sm')} Listo` : `${ic('edit', 'sm')} Editar`}</button></div>
+      ${H.edit ? `<p class="small muted" style="font-weight:700;margin:-4px 2px 10px">Comparte un viaje con su enlace o bórralo.</p>` : ''}
+      <div class="list${H.edit ? ' editing' : ''}">${trips.map(t => H.edit ? tripEditCard(t, H.mem[t.id] || []) : tripCard(t, H.mem[t.id] || [])).join('')}</div>
       <div class="stack" style="margin-top:18px"><button class="btn" data-a="go" data-to="newtrip">${ic('plus')} Crear otro viaje</button><button class="btn sec" data-a="go" data-to="join">${ic('key')} Unirme con un código</button></div>
       <div class="sec-h"><h2>Viaje de demostración</h2></div>${demoCard()}`;
   },
   mount() { homeSubscribe(); },
+};
+// --- modo editar en el inicio ---
+function tripEditCard(t, members) {
+  const owner = t.createdBy === S.uid || t.createdBy === sid(S.uid);
+  return `<div class="trip-edit">${tripCard(t, members).replace('data-a="openTrip"', 'data-a="noop" tabindex="-1"')}<div class="te-acts"><button class="te-b share" data-a="shareTrip" data-id="${esc(t.id)}" aria-label="Compartir «${esc(t.name)}»">${ic('share')}</button><button class="te-b del" data-a="homeDel" data-id="${esc(t.id)}" aria-label="${owner ? 'Borrar' : 'Salir de'} «${esc(t.name)}»">${ic(owner ? 'trash' : 'logout')}</button></div></div>`;
+}
+ACT.homeEdit = () => { H.edit = !H.edit; rerender(); };
+ACT.noop = () => { };
+ACT.shareTrip = async t => {
+  const id = t.dataset.id; const tr = (T.id === id && T.trip) || H.trips[id] || {};
+  const url = joinLink(id), title = `Boardie · ${tr.name || 'Viaje'}`;
+  const text = `¡Vente a planear ${tr.name || 'el viaje'}${tr.dest ? ' (' + tr.dest + ')' : ''} en Boardie! Entra con este enlace y te unes directamente.`;
+  if (navigator.share) { try { await navigator.share({ title, text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  copy(`${text}\n${url}`, 'Enlace del viaje copiado');
+};
+async function leaveTripById(id) {
+  await Store.del(`trips/${id}/members/${ME()}`).catch(() => { }); await Store.del(`${idxPath()}/${id}`).catch(() => { }); await Store.del(mshipPath(S.uid, id)).catch(() => { });
+}
+// borra un viaje entero (con todo lo que tiene). En la nube, además, sus archivos.
+async function deleteTripAll(id) {
+  if (WEB && S.mode === 'remote') return webDeleteTrip(id);
+  const p = 'trips/' + id;
+  for (const c of ['ideas', 'votes', 'duels', 'bookings', 'expenses', 'files', 'members']) {
+    let l = []; try { l = await Store.get(`${p}/${c}`) || []; } catch { }
+    for (const x of l) { if (c === 'members' && !x.guest) await Store.del(mshipPath(x.id, id)).catch(() => { }); await Store.del(`${p}/${c}/${x.id}`).catch(() => { }); }
+  }
+  await Store.del(p + '/plan/current').catch(() => { }); await Store.del(p).catch(() => { }); await Store.del(`${idxPath()}/${id}`).catch(() => { });
+  return true;
+}
+ACT.homeDel = async t => {
+  const id = t.dataset.id; const tr = H.trips[id] || {}; const owner = tr.createdBy === S.uid || tr.createdBy === sid(S.uid);
+  if (owner) {
+    if (!await dialog({ title: `¿Borrar «${tr.name || 'el viaje'}»?`, text: 'Se borrará para todo el grupo: ideas, votos, plan, reservas, cuentas y documentos. No se puede deshacer.', ok: 'Borrar para todos', danger: true, img: 'atento' })) return;
+    if (T.id === id) tripUnsub();
+    if (await deleteTripAll(id)) toast('Viaje borrado');
+  } else {
+    if (!await dialog({ title: `¿Salir de «${tr.name || 'el viaje'}»?`, text: 'Dejará de aparecer en tu inicio. Podrás volver con el enlace o el código.', ok: 'Salir', danger: true })) return;
+    if (T.id === id) tripUnsub();
+    await leaveTripById(id); toast('Has salido del viaje');
+  }
+  rerender();
 };
 ACT.go = t => { if (S.readOnly && ['newtrip', 'join'].includes(t.dataset.to)) return toast('Necesitas acceso de colaborador para esto.'); nav(t.dataset.to, t.dataset.arg); };
 ACT.openTrip = t => openTrip(t.dataset.id);
@@ -1839,7 +1896,7 @@ function endCard() {
 
 // ===== viaje activo =====
 const T = { id: null, tab: 'ideas', trip: null, members: [], ideas: [], votes: [], plan: null, bookings: [], expenses: [], subs: [], loaded: {}, filter: 'todas', day: 0, slow: false };
-const TABS = [['ideas', 'Ideas', 'idea'], ['votos', 'Votos', 'users'], ['plan', 'Plan', 'route'], ['reservas', 'Reservas', 'cal'], ['cuentas', 'Cuentas', 'coins']];
+const TABS = [['ideas', 'Ideas', 'idea'], ['votos', 'Votos', 'users'], ['plan', 'Plan', 'bpin'], ['reservas', 'Reservas', 'cal'], ['cuentas', 'Cuentas', 'coins']];
 const ME = () => sid(S.uid);
 const cur = () => (T.trip && T.trip.currency) || 'EUR';
 
@@ -3098,10 +3155,10 @@ function aiErr(e) {
   console.error('ai', e);
   if (e && e.code === 'not_granted') { S.ai = null; rerender(); toast('Bellie no tiene permiso para usar la IA aquí.'); }
   else if (e && e.code === 'rate_limited') toast('Bellie necesita un respiro. Prueba en un minuto.');
-  else if (e && e.code === 'bad_key') toast('Tu clave de Claude ya no funciona. Revísala en tu perfil → Bellie con IA.');
-  else if (e && e.code === 'no_credit') toast('Tu cuenta de Claude se ha quedado sin saldo. Añade crédito en console.anthropic.com.');
-  else if (e && e.code === 'overloaded') toast('Claude está saturado ahora mismo. Prueba en un rato.');
-  else if (e && e.code === 'network') toast('Sin conexión con Claude. Comprueba internet.');
+  else if (e && e.code === 'bad_key') toast('La clave de tu IA ya no funciona. Revísala en tu perfil → Bellie con IA.');
+  else if (e && e.code === 'no_credit') toast('Tu cuenta de IA se ha quedado sin saldo. Añade crédito en la web del proveedor.');
+  else if (e && e.code === 'overloaded') toast('La IA está saturada ahora mismo. Prueba en un rato.');
+  else if (e && e.code === 'network') toast('Sin conexión con la IA. Comprueba internet.');
   else toast('Bellie no ha podido responder. Inténtalo otra vez.');
 }
 const THINK = ['Desplegando el mapa…', 'Mirando qué os apetece…', 'Ordenando las ideas…', 'Buscando huecos en la agenda…', 'Casi lo tengo…'];
@@ -3117,10 +3174,10 @@ ACT.askIdeas = () => {
   const known = catalogFor((T.trip || {}).dest).known;
   const real = !!S.ai;
   openSheet({
-    title: 'Ideas de Bellie', html: `<div id="aiI">${real ? `<div class="say"><img src="${IMG('curioso')}" alt="" class="tilt"><div class="bubble">Buscaré en internet sitios que existen de verdad en ${esc(dest)}, con su enlace, y los dejaré en el tablero para que los votéis.</div></div>` : `<div class="card ai-cta"><img src="${IMG('entusiasmado')}" alt=""><div class="grow"><b>Ideas reales con tu IA</b><p class="small muted" style="font-weight:600">Conecta tu cuenta de Claude y buscaré en internet sitios que existen de verdad en ${esc(dest)}, con su web. Cada persona usa la suya.</p><button class="btn sm auto" data-a="aiSettings" style="margin-top:8px">${ic('spark', 'sm')} Conectar mi IA</button></div></div>`}
+    title: 'Ideas de Bellie', html: `<div id="aiI">${real ? `<div class="say"><img src="${IMG('curioso')}" alt="" class="tilt"><div class="bubble">Buscaré en internet sitios que existen de verdad en ${esc(dest)}, con su enlace, y los dejaré en el tablero para que los votéis.</div></div>` : `<div class="card ai-cta"><img src="${IMG('entusiasmado')}" alt=""><div class="grow"><b>Ideas reales con tu IA</b><p class="small muted" style="font-weight:600">Conecta tu IA (Claude, ChatGPT o Gemini) y buscaré en internet sitios que existen de verdad en ${esc(dest)}, con su web. Cada persona usa la suya.</p><button class="btn sm auto" data-a="aiSettings" style="margin-top:8px">${ic('spark', 'sm')} Conectar mi IA</button></div></div>`}
     <form id="aiF" class="stack" style="margin-top:12px"><div class="f" style="display:grid;gap:8px;font-weight:800">¿Cuántas?<div class="chips">${[3, 5, 8].map(n => chip('n', n, n + ' ideas', n === 5, true)).join('')}</div></div>
     <label class="f">Pídeme algo (opcional)<textarea class="in" name="q" maxlength="300" placeholder="Planes baratos, algo para un día de lluvia, sitios para cenar…"></textarea></label>
-    ${real ? `<button class="btn" type="submit" data-mode="ai">${ic('spark')} Buscar ideas reales</button><p class="hint center">${S.ai.personal ? 'Usa tu clave de Claude: cada búsqueda cuesta unos céntimos.' : 'Usa la IA de Claude.'}</p><button class="link small" type="submit" data-mode="local" style="justify-self:center">O ideas rápidas sin IA</button>` : `<button class="btn sec" type="submit" data-mode="local">${ic('spark')} De momento, ideas sin IA</button><p class="hint center">${known ? `Salen de mi libreta de ${esc(dest)}: sitios conocidos, sin buscar en internet.` : `No conozco ${esc(dest)} a fondo: sin IA te propondré planes genéricos.`}</p>`}</form></div>`,
+    ${real ? `<button class="btn" type="submit" data-mode="ai">${ic('spark')} Buscar ideas reales</button><p class="hint center">${S.ai.personal ? `Usa tu ${esc(aiName())}: cada búsqueda cuesta unos céntimos.` : 'Usa la IA de Claude.'}</p><button class="link small" type="submit" data-mode="local" style="justify-self:center">O ideas rápidas sin IA</button>` : `<button class="btn sec" type="submit" data-mode="local">${ic('spark')} De momento, ideas sin IA</button><p class="hint center">${known ? `Salen de mi libreta de ${esc(dest)}: sitios conocidos, sin buscar en internet.` : `No conozco ${esc(dest)} a fondo: sin IA te propondré planes genéricos.`}</p>`}</form></div>`,
     mounted(el) {
       $('#aiF', el).addEventListener('submit', async e => {
         e.preventDefault(); const n = +(pressedVals(el, 'n')[0] || 5); const q = val(el, 'q'); const box = $('#aiI', el);
@@ -3131,7 +3188,7 @@ ACT.askIdeas = () => {
           if (!list.length) { box.innerHTML = `<div class="empty"><img src="${IMG('guino')}" alt=""><h3>¡Ya tenéis todas mis ideas!</h3><p>Todas mis propuestas para este destino están en el tablero.</p></div>`; return; }
           let k = 0;
           for (const x of list) await Store.set(`trips/${T.id}/ideas/b${rid(9)}`, { title: x.title, cat: x.cat, note: x.note, place: x.place, duration: x.duration, cost: x.cost, by: 'bellie', status: 'open', createdAt: now() + (k++) }).catch(() => { });
-          closeSheet(); T.filter = 'votar'; rerender(); toast(`He dejado ${list.length} ideas en el tablero`); return;
+          closeSheet(); T.filter = 'votar'; rerender(); toast(list.length === 1 ? 'He dejado 1 idea en el tablero' : `He dejado ${list.length} ideas en el tablero`); return;
         }
         const prompt = `${BELLIE}\n\n${tripContext()}\n\nTAREA: Propón ${n} ideas de planes REALES para este viaje a ${dest}: sitios, restaurantes, actividades o eventos que existan de verdad (comprueba en internet que siguen abiertos o en marcha${(T.trip || {}).start ? ' en las fechas del viaje' : ''}). Que no repitan las del tablero y encajen con el estilo y el presupuesto del grupo.${q ? ' Petición del grupo: ' + q : ''}\nFormato: {"ideas":[{"title":"nombre real del sitio o plan, máx. 7 palabras","cat":"cultura|comida|naturaleza|fiesta|relax|aventura|compras|otro","note":"1-2 frases cálidas: qué es y por qué os va a gustar","place":"barrio o zona","duration":"p. ej. 2 h","cost":número aproximado por persona en ${cur()} (0 si gratis),"url":"web oficial o página fiable donde verlo (https://…)"}]}`;
         let r;
@@ -3144,7 +3201,7 @@ ACT.askIdeas = () => {
           const cat = CATS[x.cat] ? x.cat : 'otro'; const url = /^https:\/\/[^\s]+$/.test(String(x.url || '')) ? String(x.url).slice(0, 400) : '';
           await Store.set(`trips/${T.id}/ideas/b${rid(9)}`, { title: String(x.title).slice(0, 70), cat, note: String(x.note || '').slice(0, 400), place: String(x.place || '').slice(0, 60), duration: String(x.duration || '').slice(0, 20), cost: isFinite(+x.cost) ? +x.cost : '', link: url, by: 'bellie', real: !!S.ai.search, status: 'open', createdAt: now() + (k++) }).catch(() => { });
         }
-        closeSheet(); T.filter = 'votar'; rerender(); toast(`He dejado ${list.length} ideas reales en el tablero`);
+        closeSheet(); T.filter = 'votar'; rerender(); toast(list.length === 1 ? 'He dejado 1 idea real en el tablero' : `He dejado ${list.length} ideas reales en el tablero`);
       });
     }
   });
@@ -3325,7 +3382,7 @@ ACT.genPlan = () => {
     <div class="f" style="display:grid;gap:8px;font-weight:800">Ritmo<div class="chips">${[['tranquilo', 'Tranquilo'], ['equilibrado', 'Equilibrado'], ['intenso', 'Intenso']].map(([v, n]) => chip('pace', v, n, v === 'equilibrado', true)).join('')}</div></div>
     <label class="row" style="font-weight:800;min-height:44px"><input type="checkbox" name="extra" ${chosen.length ? '' : 'checked'} style="width:22px;height:22px;accent-color:var(--turq)"> Rellenar huecos con ideas mías</label>
     <label class="f">Algo más que deba saber<textarea class="in" name="q" maxlength="300" placeholder="Llegamos a mediodía, queremos una tarde libre…"></textarea></label>
-    ${S.ai ? `<label class="row" style="font-weight:800;min-height:44px"><input type="checkbox" name="useai" style="width:22px;height:22px;accent-color:var(--turq)"> <span>Usar IA <span class="hint" style="display:block">Más creativo; ${S.ai && S.ai.personal ? 'usa tu clave de Claude' : 'consume uso de Claude'}</span></span></label>` : ''}
+    ${S.ai ? `<label class="row" style="font-weight:800;min-height:44px"><input type="checkbox" name="useai" style="width:22px;height:22px;accent-color:var(--turq)"> <span>Usar IA <span class="hint" style="display:block">Más creativo; ${S.ai && S.ai.personal ? 'usa tu ' + esc(aiName()) : 'consume uso de Claude'}</span></span></label>` : ''}
     <button class="btn orange" type="submit">${ic('spark')} ${T.plan ? 'Rehacer el plan' : 'Crear el plan'}</button>${T.plan ? '<p class="hint center">El plan actual se sustituirá.</p>' : ''}</form></div>`,
     mounted(el) {
       $('#gF', el).addEventListener('submit', async e => {
@@ -3936,7 +3993,7 @@ ACT.tripMenu = () => {
       <button data-a="editTrip">${ic('edit')}<span class="grow">Editar nombre, destino, fechas y monedas</span>${ic('right', 'sm')}</button>
       <button data-a="wrapped">${ic('trophy')}<span class="grow">Resumen del viaje</span>${ic('right', 'sm')}</button>
       <button data-a="invite">${ic('userplus')}<span class="grow">Invitar · código <b class="code">${esc(T.id)}</b></span>${ic('right', 'sm')}</button>
-      <button data-a="copyInvite" data-id="${esc(T.id)}">${ic('copy')}<span class="grow">Copiar invitación</span></button>
+      <button data-a="shareTrip" data-id="${esc(T.id)}">${ic('share')}<span class="grow">Compartir enlace del viaje</span></button>
       <button data-a="leaveTrip" style="color:var(--bad)">${ic('logout')}<span class="grow">Salir del viaje</span></button>
       ${owner ? `<button data-a="deleteTrip" style="color:var(--bad)">${ic('trash')}<span class="grow">Borrar el viaje para todos</span></button>` : ''}
     </div>`
@@ -3983,7 +4040,7 @@ ACT.leaveTrip = async () => {
 ACT.deleteTrip = async () => {
   if (!await dialog({ title: '¿Borrar el viaje?', text: 'Se borrará para todo el grupo: ideas, votos, plan, reservas y cuentas. No se puede deshacer.', ok: 'Borrar para todos', danger: true, img: 'atento' })) return;
   const id = T.id; closeSheet(); const p = 'trips/' + id;
-  if (WEB && S.mode === 'remote') return webDeleteTrip(id);
+  if (WEB && S.mode === 'remote') { if (await webDeleteTrip(id)) { tripUnsub(); reset('home', null, 'back'); toast('Viaje borrado'); } return; }
   const all = [...T.ideas.map(x => p + '/ideas/' + x.id), ...T.votes.map(x => p + '/votes/' + x.id), ...T.bookings.map(x => p + '/bookings/' + x.id), ...T.expenses.map(x => p + '/expenses/' + x.id), ...T.members.map(x => p + '/members/' + x.id), ...T.members.filter(x => !x.guest).map(x => mshipPath(x.id, id)), p + '/plan/current'];
   tripUnsub();
   for (const x of all) await Store.del(x).catch(() => { });
@@ -4366,8 +4423,10 @@ async function webPreview(code) {
     return { t: data.trip, mem: (data.members || []).map(m => ({ ...m })) };
   } catch (e) { console.error(e); return { t: null, mem: [] }; }
 }
+// borra un viaje de la nube (archivos incluidos). Devuelve true si se borró.
 async function webDeleteTrip(id) {
-  if (T.trip && T.trip.createdBy && T.trip.createdBy !== S.uid) return toast('Solo quien creó el viaje puede borrarlo.');
+  const t = (T.id === id && T.trip) || H.trips[id] || {};
+  if (t.createdBy && t.createdBy !== S.uid) { toast('Solo quien creó el viaje puede borrarlo.'); return false; }
   // primero los archivos del viaje (fotos y documentos), mientras aún somos miembros
   try {
     const st = SB.storage.from('boardie');
@@ -4378,112 +4437,162 @@ async function webDeleteTrip(id) {
     }
   } catch (e) { console.error('storage', e); }
   const { error } = await SB.rpc('delete_trip', { code: id });
-  if (error) { console.error(error); return toast(/creó/.test(error.message || '') ? 'Solo quien creó el viaje puede borrarlo.' : 'No se pudo borrar el viaje.'); }
-  tripUnsub(); reset('home', null, 'back'); toast('Viaje borrado');
+  if (error) { console.error(error); toast(/creó/.test(error.message || '') ? 'Solo quien creó el viaje puede borrarlo.' : 'No se pudo borrar el viaje.'); return false; }
+  return true;
 }
 
-// ===== IA personal: cada persona conecta su propia clave de Claude (API de Anthropic) =====
-// La clave se guarda solo en este dispositivo y las peticiones van directas de aquí a Anthropic.
+// ===== IA personal: cada persona conecta su propia IA (Claude, ChatGPT o Gemini) =====
+// La clave se guarda solo en este dispositivo y las peticiones van directas de aquí al proveedor.
 const AI_KEY = 'boardie-ai-v1';
-const AI_MODELS = { fast: 'claude-haiku-5-5', smart: 'claude-sonnet-5-5' };
-function aiError(status, body) {
-  const t = String((body && body.error && (body.error.message || body.error.type)) || '').toLowerCase();
+const AI_PROV = {
+  claude: { n: 'Claude', co: 'Anthropic', fast: 'claude-haiku-5-5', smart: 'claude-sonnet-5-5', url: 'https://console.anthropic.com/settings/keys', site: 'console.anthropic.com', steps: 'Pulsa <b>Create Key</b>, llámala «Boardie» y cópiala.', ph: 'sk-ant-…', sub: 'Una suscripción de Claude (Pro o Max) no sirve aquí: hace falta una clave de la API, que se paga aparte por uso.' },
+  openai: { n: 'ChatGPT', co: 'OpenAI', fast: 'gpt-5.4-mini', smart: 'gpt-5.5', url: 'https://platform.openai.com/api-keys', site: 'platform.openai.com', steps: 'Pulsa <b>Create new secret key</b>, llámala «Boardie» y cópiala.', ph: 'sk-…', sub: 'Una suscripción de ChatGPT (Plus o Pro) no sirve aquí: hace falta una clave de la API, que se paga aparte por uso.' },
+  gemini: { n: 'Gemini', co: 'Google', fast: 'gemini-flash-latest', smart: 'gemini-flash-latest', url: 'https://aistudio.google.com/apikey', site: 'aistudio.google.com', steps: 'Pulsa <b>Create API key</b> y cópiala.', ph: 'AIza…', sub: 'Gemini tiene un nivel gratuito con límites. Según las condiciones de Google, en el nivel gratuito lo que envías puede usarse para mejorar sus productos.' },
+};
+const aiName = () => { const c = aiCfg(); return c ? (AI_PROV[c.provider || 'claude'] || AI_PROV.claude).n : 'tu IA'; };
+function aiError(status, body, prov) {
+  const er = body && (body.error || body);
+  const t = String((er && (er.message || er.type || er.status || er.code)) || '').toLowerCase();
   const e = new Error(t || 'ai ' + status); e.status = status;
-  e.code = status === 401 || status === 403 ? 'bad_key' : status === 429 ? 'rate_limited' : status === 529 || /overloaded/.test(t) ? 'overloaded' : /credit|billing|balance/.test(t) ? 'no_credit' : status >= 500 ? 'server' : 'bad_request';
+  e.code = status === 401 || status === 403 || /api.?key|invalid.*key|permission_denied|unauthenticated/.test(t) ? 'bad_key'
+    : /insufficient_quota|credit|billing|balance/.test(t) ? 'no_credit'
+    : status === 429 ? 'rate_limited' : status === 529 || /overloaded|unavailable/.test(t) ? 'overloaded'
+    : status >= 500 ? 'server' : 'bad_request';
   return e;
 }
-async function claudeCall(cfg, body, signal) {
+async function aiFetch(url, opts, prov) {
   let r;
-  try {
-    r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', signal, headers: { 'content-type': 'application/json', 'x-api-key': cfg.key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify(body) });
-  } catch (e) { if (e && e.name === 'AbortError') throw e; const x = new Error('network'); x.code = 'network'; throw x; }
-  if (!r.ok) { let j = null; try { j = await r.json(); } catch { } throw aiError(r.status, j); }
+  try { r = await fetch(url, opts); } catch (e) { if (e && e.name === 'AbortError') throw e; const x = new Error('network'); x.code = 'network'; throw x; }
+  if (!r.ok) { let j = null; try { j = await r.json(); } catch { } throw aiError(r.status, j, prov); }
   return r;
 }
 const b64 = blob => blobToDataURL(blob).then(d => d.split(',')[1]);
-function makeClaudeAI(cfg) {
-  const model = tier => tier === 'complex' ? AI_MODELS.smart : AI_MODELS.fast;
-  // chat con respuesta en directo
+const imgType = im => im.type && /^image\/(jpeg|png|gif|webp)$/.test(im.type) ? im.type : 'image/jpeg';
+function parseAIJson(text) {
+  const m = String(text).match(/<json>([\s\S]*?)<\/json>/); const raw = (m ? m[1] : String(text)).trim().replace(/^```(?:json)?\s*|\s*```$/g, '');
+  const a = raw.search(/[[{]/), z = Math.max(raw.lastIndexOf('}'), raw.lastIndexOf(']'));
+  try { return JSON.parse(a >= 0 && z > a ? raw.slice(a, z + 1) : raw); } catch { const e = new Error('bad json'); e.code = 'bad_json'; throw e; }
+}
+const JSON_TAIL = '\n\nResponde SOLO con JSON válido, sin texto antes ni después y sin bloques de código.';
+const SEARCH_TAIL = '\n\nBusca en internet para que todo sea real y actual. Cuando termines, escribe el resultado SOLO en JSON válido entre <json> y </json>.';
+
+// --- Claude (Anthropic) ---
+function claudeProvider(cfg) {
+  const H = { 'content-type': 'application/json', 'x-api-key': cfg.key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' };
+  const call = (body, signal) => aiFetch('https://api.anthropic.com/v1/messages', { method: 'POST', signal, headers: H, body: JSON.stringify(body) }, 'claude').then(r => r.json());
+  const text = j => (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
+  return {
+    async complete({ prompt, images = [], smart, search, maxUses, signal }) {
+      const content = []; for (const im of images) content.push({ type: 'image', source: { type: 'base64', media_type: imgType(im), data: await b64(im) } });
+      content.push({ type: 'text', text: prompt });
+      const messages = [{ role: 'user', content }]; let out = '';
+      const body = { model: cfg.model || (smart || search ? AI_PROV.claude.smart : AI_PROV.claude.fast), max_tokens: 8000, messages };
+      if (search) body.tools = [{ type: 'web_search_20250305', name: 'web_search', max_uses: maxUses || 5 }];
+      for (let turn = 0; turn < 4; turn++) { const j = await call(body, signal); out += text(j); if (j.stop_reason !== 'pause_turn') break; messages.push({ role: 'assistant', content: j.content }); }
+      return out;
+    },
+    test: () => call({ model: cfg.model || AI_PROV.claude.fast, max_tokens: 1, messages: [{ role: 'user', content: 'Hola' }] }),
+  };
+}
+// --- ChatGPT (OpenAI, API de Responses) ---
+function openaiProvider(cfg) {
+  const H = { 'content-type': 'application/json', authorization: 'Bearer ' + cfg.key };
+  return {
+    async complete({ prompt, images = [], smart, search, signal }) {
+      const content = [{ type: 'input_text', text: prompt }];
+      for (const im of images) content.push({ type: 'input_image', image_url: `data:${imgType(im)};base64,${await b64(im)}` });
+      const body = { model: cfg.model || (smart || search ? AI_PROV.openai.smart : AI_PROV.openai.fast), input: [{ role: 'user', content }] };
+      if (search) body.tools = [{ type: 'web_search' }];
+      const j = await (await aiFetch('https://api.openai.com/v1/responses', { method: 'POST', signal, headers: H, body: JSON.stringify(body) }, 'openai')).json();
+      if (typeof j.output_text === 'string') return j.output_text;
+      return (j.output || []).filter(o => o.type === 'message').flatMap(o => o.content || []).filter(c => c.type === 'output_text').map(c => c.text).join('');
+    },
+    test: () => aiFetch('https://api.openai.com/v1/models', { headers: H }, 'openai'),
+  };
+}
+// --- Gemini (Google) ---
+function geminiProvider(cfg) {
+  const H = { 'content-type': 'application/json', 'x-goog-api-key': cfg.key };
+  const base = 'https://generativelanguage.googleapis.com/v1beta/models/';
+  return {
+    async complete({ prompt, images = [], smart, search, signal }) {
+      const parts = [{ text: prompt }]; for (const im of images) parts.push({ inline_data: { mime_type: imgType(im), data: await b64(im) } });
+      const body = { contents: [{ role: 'user', parts }] };
+      if (search) body.tools = [{ google_search: {} }];
+      const model = cfg.model || (smart || search ? AI_PROV.gemini.smart : AI_PROV.gemini.fast);
+      const j = await (await aiFetch(`${base}${encodeURIComponent(model)}:generateContent`, { method: 'POST', signal, headers: H, body: JSON.stringify(body) }, 'gemini')).json();
+      return ((j.candidates || [])[0]?.content?.parts || []).map(p => p.text || '').join('');
+    },
+    test: () => aiFetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1', { headers: H }, 'gemini'),
+  };
+}
+const PROVIDERS = { claude: claudeProvider, openai: openaiProvider, gemini: geminiProvider };
+// la misma forma que usa el resto de la app: S.ai.json(), S.ai.search(), S.ai.limits()
+function makeAI(cfg) {
+  const P = (PROVIDERS[cfg.provider || 'claude'] || claudeProvider)(cfg);
   const ai = async (hist, opts = {}) => {
-    const messages = (typeof hist === 'string' ? [{ role: 'user', content: hist }] : hist).map(m => ({ role: m.role, content: m.content }));
-    const r = await claudeCall(cfg, { model: model(opts.modelTier), max_tokens: 1200, stream: true, messages }, opts.signal);
-    const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', text = '';
-    for (;;) {
-      const { value, done } = await rd.read(); if (done) break;
-      buf += dec.decode(value, { stream: true }); const lines = buf.split('\n'); buf = lines.pop();
-      for (const l of lines) {
-        if (!l.startsWith('data:')) continue;
-        let ev; try { ev = JSON.parse(l.slice(5)); } catch { continue; }
-        if (ev.type === 'content_block_delta' && ev.delta && ev.delta.text) { text += ev.delta.text; opts.onText && opts.onText({ text }); }
-        if (ev.type === 'error') throw aiError(500, ev);
-      }
-    }
-    return { text };
+    const prompt = typeof hist === 'string' ? hist : hist.map(m => (m.role === 'user' ? '' : 'Bellie: ') + m.content).join('\n\n');
+    const text = await P.complete({ prompt, signal: opts.signal }); opts.onText && opts.onText({ text }); return { text };
   };
-  // respuesta en JSON (ideas, plan, tickets)
-  ai.json = async (prompt, opts = {}) => {
-    const content = [];
-    for (const im of opts.images || []) content.push({ type: 'image', source: { type: 'base64', media_type: im.type && /^image\/(jpeg|png|gif|webp)$/.test(im.type) ? im.type : 'image/jpeg', data: await b64(im) } });
-    content.push({ type: 'text', text: `${prompt}\n\nResponde SOLO con JSON válido, sin texto antes ni después y sin bloques de código.` });
-    const r = await claudeCall(cfg, { model: model(opts.modelTier), max_tokens: opts.modelTier === 'complex' ? 8000 : 4000, messages: [{ role: 'user', content }] }, opts.signal);
-    const j = await r.json(); const raw = (j.content || []).map(c => c.text || '').join('').trim().replace(/^```(?:json)?\s*|\s*```$/g, '');
-    const a = raw.search(/[[{]/), z = Math.max(raw.lastIndexOf('}'), raw.lastIndexOf(']'));
-    try { return JSON.parse(a >= 0 && z > a ? raw.slice(a, z + 1) : raw); } catch { const e = new Error('bad json'); e.code = 'bad_json'; throw e; }
-  };
-  // con búsqueda en internet (herramienta de Anthropic): para ideas de sitios que existen de verdad
+  ai.json = async (prompt, opts = {}) => parseAIJson(await P.complete({ prompt: prompt + JSON_TAIL, images: opts.images, smart: opts.modelTier === 'complex', signal: opts.signal }));
   ai.search = async (prompt, opts = {}) => {
-    const messages = [{ role: 'user', content: `${prompt}\n\nBusca en internet para que todo sea real y actual. Cuando termines, escribe el resultado SOLO en JSON válido entre <json> y </json>.` }];
-    const tools = [{ type: 'web_search_20250305', name: 'web_search', max_uses: opts.maxUses || 5 }];
-    let text = '';
-    for (let turn = 0; turn < 4; turn++) {
-      let j;
-      try { j = await (await claudeCall(cfg, { model: AI_MODELS.smart, max_tokens: 8000, tools, messages }, opts.signal)).json(); }
-      catch (e) { if (turn === 0 && e.code === 'bad_request') return ai.json(prompt, { modelTier: 'complex' }); throw e; } // sin búsqueda disponible: sin internet
-      text += (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
-      if (j.stop_reason !== 'pause_turn') break;
-      messages.push({ role: 'assistant', content: j.content });
-    }
-    const m = text.match(/<json>([\s\S]*?)<\/json>/); let raw = (m ? m[1] : text).trim().replace(/^```(?:json)?\s*|\s*```$/g, '');
-    const a = raw.search(/[[{]/), z = Math.max(raw.lastIndexOf('}'), raw.lastIndexOf(']'));
-    try { return JSON.parse(a >= 0 && z > a ? raw.slice(a, z + 1) : raw); } catch { const e = new Error('bad json'); e.code = 'bad_json'; throw e; }
+    try { return parseAIJson(await P.complete({ prompt: prompt + SEARCH_TAIL, search: true, maxUses: opts.maxUses, signal: opts.signal })); }
+    catch (e) { if (e.code === 'bad_request') return ai.json(prompt, { modelTier: 'complex' }); throw e; } // sin búsqueda disponible: sin internet
   };
   ai.limits = async () => ({ images: true });
-  ai.personal = true;
+  ai.personal = true; ai.provider = cfg.provider || 'claude';
+  ai.test = () => P.test();
   return ai;
 }
-function userAI() { try { const c = JSON.parse(lsGet(AI_KEY) || 'null'); return c && c.key ? makeClaudeAI(c) : null; } catch { return null; } }
+function userAI() { try { const c = JSON.parse(lsGet(AI_KEY) || 'null'); return c && c.key ? makeAI(c) : null; } catch { return null; } }
 const aiCfg = () => { try { return JSON.parse(lsGet(AI_KEY) || 'null'); } catch { return null; } };
-ACT.aiSettings = () => {
-  const c = aiCfg();
-  const el = openSheet({
-    title: 'Bellie con IA', full: true, html: `<div class="hero" style="margin-top:0;padding-bottom:110px"><img src="${IMG('entusiasmado')}" alt="" class="wave"><h2>Tu propia IA</h2><p>Bellie funciona sin IA. Si conectas tu cuenta de Claude, buscará en internet ideas de sitios que existen de verdad, podrá montar el plan con IA y leerá los tickets difíciles.</p></div>
-    ${c ? `<div class="card row" style="gap:12px;margin-top:14px"><span class="av" style="--c:var(--mint)">${ic('check')}</span><div class="grow"><b>Conectada</b><div class="small muted" style="font-weight:700">Clave que acaba en …${esc(c.key.slice(-4))}</div></div><button class="btn danger sm auto" data-a="aiOff">Quitar</button></div>` : ''}
-    <div class="sec-h"><h2>${c ? 'Cambiar la clave' : 'Cómo conectarla'}</h2></div>
-    <ol class="steps-list"><li>Entra en <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a> con tu cuenta (o créala).</li><li>Pulsa <b>Create Key</b>, ponle de nombre «Boardie» y copia la clave.</li><li>Pégala aquí debajo.</li></ol>
+let AI_PICK = 'claude';
+function aiSetupHtml(p) {
+  const P = AI_PROV[p];
+  return `<ol class="steps-list"><li>Entra en <a href="${P.url}" target="_blank" rel="noopener">${P.site}</a> con tu cuenta de ${P.co} (o créala).</li><li>${P.steps}</li><li>Pégala aquí debajo.</li></ol>
     <form id="aiF" class="stack" novalidate style="margin-top:12px">
-      <label class="f">Clave de la API de Claude<span class="pw"><input class="in code" name="aikey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…">${eyeBtn('aikey')}</span></label>
+      <label class="f">Clave de ${P.n}<span class="pw"><input class="in code" name="aikey" type="password" autocomplete="off" spellcheck="false" placeholder="${P.ph}">${eyeBtn('aikey')}</span></label>
+      <details class="adv"><summary>Opciones avanzadas</summary><label class="f" style="margin-top:8px">Modelo (opcional)<input class="in code" name="aimodel" autocomplete="off" spellcheck="false" placeholder="${P.smart}"><span class="hint">Déjalo vacío para que Boardie elija. Útil si ${P.co} retira un modelo.</span></label></details>
       <p class="err hide" id="aiErr" role="alert"></p>
       <button class="btn" type="submit" id="aiGo">${ic('spark')} Probar y guardar</button>
     </form>
+    <p class="small muted" style="font-weight:600;margin-top:10px">${P.sub}</p>`;
+}
+ACT.aiSettings = () => {
+  const c = aiCfg(); AI_PICK = (c && c.provider) || AI_PICK || 'claude';
+  const el = openSheet({
+    title: 'Bellie con IA', full: true, html: `<div class="hero" style="margin-top:0;padding-bottom:110px"><img src="${IMG('entusiasmado')}" alt="" class="wave"><h2>Tu propia IA</h2><p>Bellie funciona sin IA. Si conectas la tuya, buscará en internet ideas de sitios que existen de verdad, podrá montar el plan con IA y leerá los tickets difíciles.</p></div>
+    ${c ? `<div class="card row" style="gap:12px;margin-top:14px"><span class="av" style="--c:var(--mint)">${ic('check')}</span><div class="grow"><b>Conectada: ${esc((AI_PROV[c.provider || 'claude'] || AI_PROV.claude).n)}</b><div class="small muted" style="font-weight:700">Clave que acaba en …${esc(c.key.slice(-4))}${c.model ? ' · ' + esc(c.model) : ''}</div></div><button class="btn danger sm auto" data-a="aiOff">Quitar</button></div>` : ''}
+    <div class="sec-h"><h2>${c ? 'Cambiar de IA o de clave' : '¿Qué IA usas?'}</h2></div>
+    <div class="seg" role="tablist">${Object.entries(AI_PROV).map(([k, P]) => `<button role="tab" data-a="aiPick" data-v="${k}" aria-selected="${AI_PICK === k}">${P.n}</button>`).join('')}</div>
+    <div id="aiSetup">${aiSetupHtml(AI_PICK)}</div>
     <div class="card small" style="margin-top:14px;font-weight:600;display:grid;gap:8px">
-      <p><b>Lo paga quien la conecta.</b> Cada petición cuesta unos céntimos (buscar ideas en internet, algo más) y se cobra en tu cuenta de Anthropic, no en la de nadie del grupo. Puedes poner un límite de gasto en la consola.</p>
-      <p><b>Una suscripción de Claude (Pro o Max) no sirve aquí:</b> hace falta una clave de la API, que se paga aparte por uso.</p>
-      <p><b>Tu clave se queda en este dispositivo.</b> No se guarda en los servidores de Boardie ni la ve tu grupo. Cuando usas la IA, se envían a Anthropic los datos del viaje que hacen falta para responder.</p>
+      <p><b>Lo paga quien la conecta.</b> Cada petición cuesta unos céntimos (buscar ideas en internet, algo más) y se cobra en tu cuenta, no en la de nadie del grupo. Puedes poner un límite de gasto en la web del proveedor.</p>
+      <p><b>Tu clave se queda en este dispositivo.</b> No se guarda en los servidores de Boardie ni la ve tu grupo. Cuando usas la IA, se envían al proveedor que elijas los datos del viaje que hacen falta para responder.</p>
     </div>`,
   });
-  $('#aiF', el).addEventListener('submit', async e => {
-    e.preventDefault(); const key = $('[name=aikey]', el).value.trim(), er = $('#aiErr', el), b = $('#aiGo', el);
+  bindAIForm(el);
+};
+ACT.aiPick = t => { AI_PICK = t.dataset.v; const el = SHEET && SHEET.el; if (!el) return; $$('[data-a=aiPick]', el).forEach(b => b.setAttribute('aria-selected', String(b.dataset.v === AI_PICK))); $('#aiSetup', el).innerHTML = aiSetupHtml(AI_PICK); bindAIForm(el); };
+function bindAIForm(el) {
+  const f = $('#aiF', el); if (!f) return;
+  f.addEventListener('submit', async e => {
+    e.preventDefault(); const key = $('[name=aikey]', el).value.trim(), model = $('[name=aimodel]', el).value.trim(), er = $('#aiErr', el), b = $('#aiGo', el), P = AI_PROV[AI_PICK];
     const fail = m => { er.textContent = m; er.classList.remove('hide'); };
     er.classList.add('hide');
-    if (!/^sk-ant-[\w-]{20,}$/.test(key)) return fail('Eso no parece una clave de Claude. Empieza por «sk-ant-».');
+    if (key.length < 20 || /\s/.test(key)) return fail(`Pega la clave de ${P.n} completa.`);
+    if (AI_PICK === 'claude' && !/^sk-ant-/.test(key)) return fail('Las claves de Claude empiezan por «sk-ant-».');
+    if (AI_PICK === 'openai' && !/^sk-/.test(key)) return fail('Las claves de ChatGPT (OpenAI) empiezan por «sk-».');
+    if (model && !/^[\w.:-]{2,80}$/.test(model)) return fail('Ese nombre de modelo no parece válido.');
+    const cfg = { provider: AI_PICK, key, model, at: Date.now() };
     busy(b, true, 'Probando…');
-    try { await claudeCall({ key }, { model: AI_MODELS.fast, max_tokens: 1, messages: [{ role: 'user', content: 'Hola' }] }); }
-    catch (x) { busy(b, false); return fail(x.code === 'bad_key' ? 'Claude no reconoce esa clave. Cópiala otra vez desde la consola.' : x.code === 'no_credit' ? 'La clave funciona, pero tu cuenta de Anthropic no tiene saldo. Añade crédito en la consola.' : x.code === 'network' ? 'No llego a Claude. Comprueba la conexión.' : 'Claude no ha respondido bien. Prueba en un momento.'); }
+    try { await makeAI(cfg).test(); }
+    catch (x) { busy(b, false); return fail(x.code === 'bad_key' ? `${P.n} no reconoce esa clave. Cópiala otra vez desde ${P.site}.` : x.code === 'no_credit' ? `La clave funciona, pero tu cuenta de ${P.co} no tiene saldo.` : x.code === 'rate_limited' ? 'Demasiadas pruebas seguidas. Espera un minuto.' : x.code === 'network' ? `No llego a ${P.n}. Comprueba la conexión.` : `${P.n} no ha respondido bien. Prueba en un momento.`); }
     busy(b, false);
-    lsSet(AI_KEY, JSON.stringify({ key, at: Date.now() })); S.ai = userAI();
-    closeSheet(); toast('¡Listo! Bellie ya puede usar tu IA'); rerender();
+    lsSet(AI_KEY, JSON.stringify(cfg)); S.ai = userAI();
+    closeSheet(); toast(`¡Listo! Bellie ya puede usar ${P.n}`); rerender();
   });
-};
+}
 ACT.aiOff = async () => {
   if (!await dialog({ title: '¿Quitar tu IA?', text: 'Bellie seguirá funcionando sin IA. Puedes volver a conectarla cuando quieras.', ok: 'Quitar' })) return;
   lsSet(AI_KEY, null); S.ai = null; closeSheet(); toast('IA desconectada'); rerender();
