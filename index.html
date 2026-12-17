@@ -3863,6 +3863,7 @@ function authMsg(e) {
   if (c === 'signup_disabled') return 'Ahora mismo no se pueden crear cuentas nuevas.';
   if (c === 'otp_expired') return 'Ese enlace ha caducado. Pide uno nuevo.';
   if (m.includes('failed to fetch') || m.includes('network')) return 'Sin conexión. Comprueba internet y vuelve a probar.';
+  if (st >= 500 || c === 'unexpected_failure') return 'No he podido enviar el correo ahora mismo. Inténtalo de nuevo en unos minutos.';
   return 'Algo no ha ido bien. Vuelve a intentarlo.';
 }
 const redirectUrl = () => { const c = lsGet(JOIN_KEY); return APP_URL + (c ? `?join=${c}` : ''); };
@@ -3977,7 +3978,7 @@ SCREENS.checkmail = {
     return `<img src="${IMG('vuelo')}" alt="" class="float" style="width:170px"><h2 style="font-size:26px;font-weight:900;line-height:1.1">${T2[0]}</h2>
     ${a.note ? `<p class="claim" style="font-weight:800">${esc(a.note)}</p>` : ''}
     <p class="claim">${T2[1]}<br><b style="color:var(--ink)">${esc(a.email)}</b></p>
-    <p class="small muted" style="max-width:300px;font-weight:600">Ábrelo en este mismo móvil. Si no lo ves en un par de minutos, mira en spam o promociones.</p>
+    <p class="small muted" style="max-width:300px;font-weight:600">Ábrelo desde el móvil o el ordenador donde quieras usar Boardie. Si no lo ves en un par de minutos, mira en spam o promociones.</p>
     ${a.kind === 'signup' ? `<button class="btn auto sec" data-a="authResend" id="resendBtn">${ic('refresh')} Reenviar el correo</button>` : ''}
     <button class="link" data-a="authBack">Usar otro correo</button>`;
   },
