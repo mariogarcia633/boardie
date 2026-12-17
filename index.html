@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' blob: data: https://xrerylcpdfyannxlhlgm.supabase.co wss://xrerylcpdfyannxlhlgm.supabase.co https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com https://es.wikipedia.org https://en.wikipedia.org; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; font-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' blob: data: https://xrerylcpdfyannxlhlgm.supabase.co wss://xrerylcpdfyannxlhlgm.supabase.co https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com https://es.wikipedia.org https://en.wikipedia.org https://commons.wikimedia.org; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; font-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Boardie · Viajes en grupo, decididos entre todos</title>
 <meta name="description" content="Vuestro próximo viaje, decidido y organizado entre todos, en un solo lugar. Ideas, votos, plan día a día, reservas y cuentas del grupo, con Bellie.">
@@ -2401,14 +2401,14 @@ ACT.bkView = t => { T.bkView = t.dataset.v; rerender(); };
 // 1) la foto que alguien subió; 2) la imagen de la web del sitio (si la idea tiene enlace); 3) Wikipedia; 4) una foto del destino.
 // Se busca una vez y se guarda en la idea, así todo el grupo la ve sin repetir la búsqueda.
 const IMG_TODO = new Map(); let IMG_RUN = false;
-const STOP_W = new Set('de del la las el los en por para con y a al un una unos unas tomar algo visita visitar paseo pasear ruta cena cenar comida comer ir ver tour excursion excursión noche dia día tarde mañana zona plan barrio centro mejor sitio sitios bar bares'.split(' '));
+const STOP_W = new Set('de del la las el los en por para con y a al un una unos unas tomar algo visita visitar paseo pasear ruta cena cenar comida comer ir ver tour excursion excursión noche dia día tarde mañana manana zona plan barrio centro mejor sitio sitios bar bares descubrir buenas buenos tapas tapeo conocer disfrutar probar subir'.split(' '));
 const sigWords = s => nz(s || '').split(/[^a-z0-9ñ]+/).filter(w => w.length > 3 && !STOP_W.has(w));
 // banderas, escudos, mapas o logos no sirven como foto de un sitio
 const BAD_IMG = /(bandera|flag|escudo|coat[_ ]of[_ ]arms|blas[oó]n|mapa|_map|map_|locator|localizaci|location|logo|seal|emblem|sello|signature|firma|\.svg)/i;
-const IMG_V = 2;
+const IMG_V = 3;
 function ideaImg(i) {
   if (i.photo && String(i.photo).startsWith('data:image/')) return { url: i.photo, own: true };
-  const stale = i.img && (i.img.v || 1) < IMG_V && (i.img.none || i.img.generic || BAD_IMG.test(i.img.url || ''));
+  const stale = i.img && (i.img.v || 1) < IMG_V && !/^(web|[\w.-]+\.[a-z]{2,})$/i.test(i.img.src || '') ;
   if (i.img && i.img.url && !stale) return i.img;
   if ((!i.img || stale) && WEB && T.id && i.id && i.title && !ro()) { const k = T.id + '/' + i.id; if (!IMG_TODO.has(k)) { IMG_TODO.set(k, { tid: T.id, i: { ...i }, dest: (T.trip || {}).dest || '' }); setTimeout(runImgQueue, 400); } }
   return null;
@@ -2429,37 +2429,56 @@ async function wikiSearch(lang, q) {
   const r = await fetch(u); if (!r.ok) return [];
   const j = await r.json(); return Object.values((j.query && j.query.pages) || {}).sort((a, b) => a.index - b.index);
 }
+// fotos de Wikimedia Commons (archivos), que suelen ser del propio sitio
+async function commonsSearch(q) {
+  const u = `https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(q + ' filetype:bitmap')}&gsrlimit=8&prop=imageinfo&iiprop=url%7Cmime&iiurlwidth=720`;
+  const r = await fetch(u); if (!r.ok) return [];
+  const j = await r.json();
+  return Object.values((j.query && j.query.pages) || {}).sort((a, b) => a.index - b.index)
+    .map(p => ({ title: String(p.title || '').replace(/^File:|^Archivo:/, '').replace(/\.[a-z0-9]+$/i, '').replace(/_/g, ' '), info: (p.imageinfo || [])[0] || {} }))
+    .filter(p => p.info.thumburl && /jpe?g/i.test(p.info.mime || p.info.url || '') && !BAD_IMG.test(p.info.url || ''));
+}
+const overlap = (title, keys) => sigWords(title).filter(w => keys.has(w)).length;
 async function findIdeaImage(i, dest) {
   // la web del sitio
   if (i.link && /^https:\/\//.test(i.link) && typeof SB !== 'undefined' && SB && S.mode === 'remote') {
     try { const { data } = await SB.functions.invoke('og-image', { body: { url: i.link } }); if (data && data.image) return { url: data.image, src: data.site || 'web', page: i.link }; } catch { }
   }
-  // Wikipedia: primero el lugar, luego el título; la página tiene que compartir alguna palabra clave
-  const keys = new Set([...sigWords(i.place), ...sigWords(i.title)].filter(w => !sigWords(dest).includes(w)));
+  const dw = sigWords(dest);
+  const keys = new Set([...sigWords(i.place), ...sigWords(i.title)].filter(w => !dw.includes(w)));
+  const need = Math.min(2, keys.size);
   const tries = [];
+  if (need) tries.push(`${[...keys].join(' ')} ${dest}`);
   if (i.place && nz(i.place) !== nz(dest)) tries.push(`${i.place} ${dest}`);
-  tries.push(`${i.title} ${dest}`);
-  for (const lang of ['es', 'en']) {
+  if (need) {
+    // 1) Wikimedia Commons: fotos cuyo nombre nombra el sitio
     for (const q of tries) {
-      let pages = []; try { pages = await wikiSearch(lang, q.trim()); } catch { }
-      const hit = pages.find(p => p.thumbnail && p.thumbnail.source && !BAD_IMG.test(p.thumbnail.source) && sigWords(p.title).some(w => keys.has(w)));
-      if (hit) return { url: hit.thumbnail.source, src: 'Wikipedia', page: hit.fullurl || `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(hit.title)}`, title: hit.title };
+      let fs = []; try { fs = await commonsSearch(q.trim()); } catch { }
+      const hit = fs.find(f => overlap(f.title, keys) >= need);
+      if (hit) return { url: hit.info.thumburl, src: 'Wikimedia Commons', page: hit.info.descriptionurl || '', title: hit.title };
+    }
+    // 2) la foto principal del artículo de Wikipedia
+    for (const lang of ['es', 'en']) {
+      for (const q of tries) {
+        let pages = []; try { pages = await wikiSearch(lang, q.trim()); } catch { }
+        const hit = pages.find(p => p.thumbnail && p.thumbnail.source && !BAD_IMG.test(p.thumbnail.source) && overlap(p.title, keys) >= need);
+        if (hit) return { url: hit.thumbnail.source, src: 'Wikipedia', page: hit.fullurl || `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(hit.title)}`, title: hit.title };
+      }
     }
   }
-  // si no hay nada concreto: una foto del destino
-  if (dest) {
-    for (const [lang, q] of [['es', `${dest} vista ciudad`], ['es', `${dest} catedral`], ['en', dest]]) {
-      let pages = []; try { pages = await wikiSearch(lang, q); } catch { }
-      const hit = pages.find(p => p.thumbnail && p.thumbnail.source && /\.jpe?g/i.test(p.thumbnail.source) && !BAD_IMG.test(p.thumbnail.source));
-      if (hit) return { url: hit.thumbnail.source, src: 'Wikipedia', page: hit.fullurl, title: hit.title, generic: true };
-    }
+  // 3) si no hay nada concreto: una foto del destino (que de verdad sea del destino)
+  if (dest && dw.length) {
+    let fs = []; try { fs = await commonsSearch(`${dest} panorámica`); } catch { }
+    let hit = fs.find(f => overlap(f.title, new Set(dw)) >= 1);
+    if (!hit) { try { fs = await commonsSearch(dest); } catch { } hit = fs.find(f => overlap(f.title, new Set(dw)) >= 1); }
+    if (hit) return { url: hit.info.thumburl, src: 'Wikimedia Commons', page: hit.info.descriptionurl || '', title: hit.title, generic: true };
   }
   return null;
 }
 function imgCredit(i) {
   const im = ideaImg(i); if (!im || im.own) return '';
   const page = im.page && /^https:\/\//.test(im.page) ? im.page : '';
-  return `<p class="tiny muted img-credit">${im.generic ? 'Foto del destino' : 'Foto'}: ${page ? `<a href="${esc(page)}" target="_blank" rel="noopener">${esc(im.src === 'Wikipedia' ? 'Wikipedia' + (im.title ? ' · ' + im.title : '') : im.src)}</a>` : esc(im.src || '')}</p>`;
+  return `<p class="tiny muted img-credit">${im.generic ? 'Foto del destino' : 'Foto'}: ${page ? `<a href="${esc(page)}" target="_blank" rel="noopener">${esc(/^Wiki/.test(im.src || '') ? im.src + (im.title ? ' · ' + im.title : '') : im.src)}</a>` : esc(im.src || '')}</p>`;
 }
 
 // ===== divisas =====
