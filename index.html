@@ -745,6 +745,7 @@ claude-share{--claude-radius:999px;--claude-height:52px;--claude-font-family:"Nu
 .lmap .leaflet-control-attribution{font-size:9px;background:rgba(254,255,249,.8);border-radius:8px 0 0 0}
 .lmap .leaflet-control-zoom a{border-radius:12px!important;color:#0D3862;font-weight:900}
 .lmap .leaflet-control-zoom{border:0!important;box-shadow:0 2px 8px rgba(13,56,98,.18)!important;border-radius:12px;overflow:hidden}
+.lmap .leaflet-tile-pane{filter:saturate(.7) sepia(.12) brightness(1.03)}
 .lpin{background:none;border:0}
 .lpin svg{display:block;transition:transform .25s cubic-bezier(.3,1.5,.5,1);transform-origin:50% 100%;filter:drop-shadow(0 2px 2px rgba(13,56,98,.25))}
 .lpin.sel svg{transform:scale(1.35)}
@@ -4777,7 +4778,7 @@ ACT.aiOff = async () => {
   lsSet(AI_KEY, null); S.ai = null; closeSheet(); toast('IA desconectada'); rerender();
 };
 
-// ===== mapa real (Leaflet + mapa de CARTO con datos de OpenStreetMap) =====
+// ===== mapa real (Leaflet + mapa de OpenStreetMap) =====
 let LEAFLET_P = null;
 function ensureLeaflet() {
   if (window.L && window.L.map) return Promise.resolve(window.L);
@@ -4807,7 +4808,7 @@ async function initRealMap(root) {
   const di = +el.dataset.day; const d = T.plan && T.plan.days[di]; if (!d) return;
   const { st } = dayStops(d);
   const map = L.map(el, { zoomControl: false, attributionControl: true, scrollWheelZoom: false, tap: true });
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { subdomains: 'abcd', maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>' }).addTo(map);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(map);
   L.control.zoom({ position: 'topright' }).addTo(map);
   const markers = st.map((s, n) => {
     const m = L.marker(s.ll, { icon: L.divIcon({ className: 'lpin' + (s.approx ? ' approx' : '') + (s.done ? ' done' : ''), html: pinSvg(s, n), iconSize: [38, 50], iconAnchor: [19, 48] }), draggable: !s.bid && !ro(), keyboard: true, title: (s.time ? s.time + ' ' : '') + s.title });
