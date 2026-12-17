@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' blob: data: https://xrerylcpdfyannxlhlgm.supabase.co wss://xrerylcpdfyannxlhlgm.supabase.co; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' blob: data: https://xrerylcpdfyannxlhlgm.supabase.co wss://xrerylcpdfyannxlhlgm.supabase.co https://api.anthropic.com; img-src 'self' data: blob: https://xrerylcpdfyannxlhlgm.supabase.co; style-src 'self' 'unsafe-inline'; font-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Boardie · Viajes en grupo, decididos entre todos</title>
 <meta name="description" content="Vuestro próximo viaje, decidido y organizado entre todos, en un solo lugar. Ideas, votos, plan día a día, reservas y cuentas del grupo, con Bellie.">
@@ -665,6 +665,35 @@ claude-share{--claude-radius:999px;--claude-height:52px;--claude-font-family:"Nu
 .or{display:flex;align-items:center;gap:10px;margin:16px 0;color:var(--muted);font-weight:800;font-size:13px}
 .or::before,.or::after{content:"";flex:1;height:2px;background:var(--card2);border-radius:2px}
 
+/* ===== fotos ===== */
+.av-edit{cursor:pointer;border:0;padding:0}
+.av-cam{position:absolute;left:-2px;bottom:-2px;width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;box-shadow:0 0 0 3px var(--bg);pointer-events:none}
+.trip .cov.cov-photo{background:#0D3862 center/cover no-repeat;color:#FEFFF9}
+.trip .cov.cov-photo::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(13,56,98,.05) 30%,rgba(13,56,98,.72));pointer-events:none}
+.trip .cov.cov-photo>*{position:relative;z-index:1}
+.trip .cov.cov-photo h3{position:absolute;left:16px;bottom:14px;margin:0;max-width:85%;text-shadow:0 1px 8px rgba(0,0,0,.35)}
+.trip .cov.cov-photo .cd{color:#0D3862}
+.cover-thumb{width:84px;height:56px;border-radius:14px;background:var(--cv) center/cover no-repeat;box-shadow:inset 0 0 0 1px var(--line);flex:none}
+/* ===== carpeta de documentos ===== */
+.folder-h{display:flex;gap:12px;align-items:center;margin-top:4px}
+.folder-h img{width:64px;flex:none}
+.doc{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 12px;border-radius:18px;background:var(--card);border:1px solid var(--line);min-height:60px}
+.doc b{display:block;font-weight:800;font-size:15px;line-height:1.2;word-break:break-word}
+.doc .tiny{display:block;font-weight:700;margin-top:2px}
+.doc-ic{--c:#8A97A6;width:42px;height:42px;border-radius:12px;flex:none;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 16%,var(--card));color:var(--c);overflow:hidden;font-size:12px}
+.doc-ic b{font-size:12px;font-weight:900;letter-spacing:.5px;color:var(--c)}
+.doc-ic img{width:100%;height:100%;object-fit:cover}
+.doc-ic.big{width:96px;height:96px;border-radius:24px;font-size:18px}
+.doc-ic.big b{font-size:22px}
+.doc-hero{display:grid;place-items:center;padding:14px 0 4px}
+.doc-prev{width:100%;max-height:52vh;object-fit:contain;border-radius:18px;background:var(--card2)}
+.docs{display:grid;gap:8px}
+.docs .btn.sm{justify-self:start}
+.clip{display:inline-flex;align-items:center;gap:2px;font-size:12px;font-weight:900;color:var(--muted);vertical-align:middle}
+.ico.sm{width:26px;height:26px;border-radius:8px;display:inline-grid;place-items:center;background:var(--c);color:#0D3862}
+.steps-list{margin:6px 0 0 20px;display:grid;gap:6px;font-weight:600}
+.steps-list a{color:var(--ink);font-weight:800}
+
 </style>
 <script>window.BOARDIE_WEB = {"url": "https://xrerylcpdfyannxlhlgm.supabase.co", "key": "sb_publishable_lfGrqvtj6FqXzvY8ZsjD5Q_-mT7QExA", "app": "https://mariogarcia633.github.io/boardie/", "google": false};</script>
 <script src="vendor/supabase.js"></script>
@@ -689,8 +718,11 @@ const sid = x => String(x).replace(/[^A-Za-z0-9_.~:@+-]/g, '-').slice(0, 120);
 const now = () => Date.now();
 
 const ICON = {
+  clip: '<path d="m21.4 11.1-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8l8.5-8.5a3.7 3.7 0 0 1 5.2 5.2l-8.5 8.5a1.8 1.8 0 0 1-2.6-2.6l7.8-7.8"/>',
+  upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>',
+  file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
+  camera: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3Z"/><circle cx="12" cy="13" r="3.5"/>',
   eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
-  logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
   idea: '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6M10 22h4"/>',
   users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
   pin: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
@@ -892,9 +924,12 @@ function memberColor(m) {
 function avatar(m, cls = '') {
   if (m === 'bellie') return `<span class="av bellie ${cls}"><img src="${IMG('amable')}" alt=""></span>`;
   const n = memberName(m);
-  return `<span class="av ${cls}" style="--c:${memberColor(m)}" title="${esc(n)}">${esc((n[0] || '?').toUpperCase())}</span>`;
+  const id = typeof m === 'string' ? m : m && m.id; const ph = id && !(m && m.guest) && photoOf(id);
+  return `<span class="av ${cls}" style="--c:${memberColor(m)}" title="${esc(n)}">${ph ? `<img src="${esc(ph)}" alt="">` : esc((n[0] || '?').toUpperCase())}</span>`;
 }
-function myAvatar(cls = '') { const p = S.me || {}; return `<span class="av ${cls}" style="--c:${PAL[p.color] || PAL.peach}">${esc(((p.nick || 'T')[0]).toUpperCase())}</span>`; }
+// foto de perfil (si la persona ha puesto una y ya tenemos su enlace)
+function photoOf(id) { const p = id === sid(S.uid) ? S.me : profileOf(id); return p && p.photo ? Files.url(p.photo) : null; }
+function myAvatar(cls = '') { const p = S.me || {}; const ph = p.photo && Files.url(p.photo); return `<span class="av ${cls}" style="--c:${PAL[p.color] || PAL.peach}">${ph ? `<img src="${esc(ph)}" alt="">` : esc(((p.nick || 'T')[0]).toUpperCase())}</span>`; }
 async function resolveClaudeNames(ids) {
   if (!S.user || !S.user.profiles) return;
   const need = ids.filter(i => i && i !== 'bellie' && !CLAUDE_NAMES[i] && !String(i).startsWith('g-'));
@@ -1120,15 +1155,29 @@ SCREENS.onboard = {
 ACT.obNext = () => { const sl = $('#slides'); const i = Math.round(sl.scrollLeft / sl.clientWidth); if (i >= SLIDES.length - 1) return ACT.obSkip(); sl.scrollTo({ left: (i + 1) * sl.clientWidth, behavior: 'smooth' }); };
 ACT.obSkip = () => { if (S.me) return back(); try { localStorage.setItem('boardie-intro-v1', '1'); } catch { } planeTo(WEB && !S.uid ? 'auth' : 'account'); };
 
+// foto de perfil en edición (se sube al guardar)
+const ACC = { blob: null, preview: null, removed: false };
+function accPhotoHtml(p) {
+  const u = ACC.removed ? null : ACC.preview || (p.photo && Files.url(p.photo));
+  return u ? `<img src="${esc(u)}" alt="">` : esc((p.nick || S.myName || '?')[0].toUpperCase());
+}
+ACT.pickPhoto = async () => {
+  const [f] = await pickFiles({ accept: 'image/*' }); if (!f) return;
+  try { ACC.preview = await shrinkImage(f, 480); ACC.blob = dataURLtoBlob(ACC.preview); ACC.removed = false; } catch { return toast('No se pudo leer la imagen'); }
+  const a = $('#accAv'); if (a) a.innerHTML = `<img src="${ACC.preview}" alt="">`; const r = $('#accNoPhoto'); if (r) r.classList.remove('hide');
+};
+ACT.removePhoto = () => { ACC.blob = null; ACC.preview = null; ACC.removed = true; const a = $('#accAv'); if (a) a.textContent = ((val(NAV.el, 'nick') || '?')[0]).toUpperCase(); const r = $('#accNoPhoto'); if (r) r.classList.add('hide'); };
 SCREENS.account = {
   static: true,
   html: () => {
+    Object.assign(ACC, { blob: null, preview: null, removed: false });
     const p = S.me || {}; const edit = !!S.me;
     const col = p.color || 'peach';
     return `<header class="top">${edit ? `<button class="iconbtn" data-a="back" aria-label="Volver">${ic('back')}</button>` : ''}<h1>${edit ? 'Editar perfil' : ''}</h1></header>
     <div class="body"><form id="accForm" class="stack" style="gap:18px">
       <div class="center" style="display:grid;justify-items:center;gap:10px">
-        <div style="position:relative"><span class="av xl" id="accAv" style="--c:${PAL[col]}">${esc((p.nick || S.myName || '?')[0].toUpperCase())}</span><img src="${IMG('guino')}" alt="" style="position:absolute;right:-46px;bottom:-6px;width:70px"></div>
+        <div style="position:relative"><button type="button" class="av xl av-edit" id="accAv" data-a="pickPhoto" aria-label="Cambiar foto de perfil" style="--c:${PAL[col]}">${accPhotoHtml(p)}</button><span class="av-cam" aria-hidden="true">${ic('camera', 'sm')}</span><img src="${IMG('guino')}" alt="" style="position:absolute;right:-46px;bottom:-6px;width:70px"></div>
+        <button type="button" class="link small${(p.photo || ACC.preview) && !ACC.removed ? '' : ' hide'}" id="accNoPhoto" data-a="removePhoto" style="min-height:32px">Quitar foto</button>
         ${edit ? '' : `<h2 style="font-size:28px;font-weight:900;line-height:1.1">Crea tu cuenta de viajero</h2><p class="muted" style="font-weight:600">Así sabrá tu grupo quién propone, quién vota y quién paga.</p>`}
       </div>
       <label class="f">¿Cómo te llama tu grupo?<input class="in" name="nick" maxlength="24" autocomplete="nickname" placeholder="Tu nombre o apodo" value="${esc(p.nick || S.myName || '')}" required></label>
@@ -1139,7 +1188,7 @@ SCREENS.account = {
     <div class="foot"><button class="btn" data-a="saveAccount">${edit ? 'Guardar cambios' : 'Crear mi cuenta'} ${ic('arrow')}</button>${edit ? '' : '<p class="tiny muted center">Tu nombre y color solo los ven las personas con acceso a Boardie.</p>'}</div>`;
   },
   mount(el) {
-    const upd = () => { const c = pressedVals(el, 'col')[0] || 'peach'; const n = val(el, 'nick'); const a = $('#accAv', el); a.style.setProperty('--c', PAL[c]); a.textContent = (n[0] || '?').toUpperCase(); };
+    const upd = () => { const c = pressedVals(el, 'col')[0] || 'peach'; const n = val(el, 'nick'); const a = $('#accAv', el); a.style.setProperty('--c', PAL[c]); if (!a.querySelector('img')) a.textContent = (n[0] || '?').toUpperCase(); };
     el.addEventListener('input', upd); el.addEventListener('toggled', upd);
     $('#accForm', el).addEventListener('submit', e => { e.preventDefault(); ACT.saveAccount(); });
     if (!S.me) setTimeout(() => $('[name=nick]', el).focus(), 450);
@@ -1150,7 +1199,16 @@ ACT.saveAccount = async () => {
   if (!nick) { const e = $('#accErr', el); e.textContent = 'Escribe un nombre para que tu grupo te reconozca.'; e.classList.remove('hide'); return; }
   const first = !S.me;
   const data = { nick, color: pressedVals(el, 'col')[0] || 'peach', currency: val(el, 'currency') || 'EUR', updatedAt: now(), createdAt: (S.me && S.me.createdAt) || now() };
+  const old = S.me && S.me.photo;
+  if (old && !ACC.removed && !ACC.blob) data.photo = old;
+  if (ACC.blob) {
+    const b = $('[data-a=saveAccount]'); if (b) b.disabled = true;
+    try { data.photo = await Files.put(ACC.blob, 'avatars/' + sid(S.uid), 'perfil.jpg'); if (old) Files.del(old); }
+    catch (e) { console.error(e); if (b) b.disabled = false; return toast(fileErrMsg(e)); }
+    if (b) b.disabled = false;
+  } else if (ACC.removed && old) Files.del(old);
   try { await Store.set('profiles/' + sid(S.uid), data); } catch { return; }
+  ACC.blob = null;
   S.me = data; PROFILES[sid(S.uid)] = data;
   if (first) { toast(`¡Bienvenido a bordo, ${nick}!`); if (!routeFromHash()) reset('home', null, 'fwd'); }
   else { toast('Perfil actualizado'); back(); }
@@ -1259,15 +1317,17 @@ function homeSync() {
 function tripCard(t, members = []) {
   const cv = COVERS[t.cover] || COVERS.cielo;
   const ms = members.slice(0, 5);
+  const ph = t.photo && Files.url(t.photo);
   return `<button class="trip" data-a="openTrip" data-id="${esc(t.id)}">
-    <div class="cov ${cv.dark ? 'cov-dark' : ''}" style="--cv:${cv.c}"><span class="cd">${esc(countdown(t))}</span><h3>${esc(t.name)}</h3><img src="${IMG(cv.b)}" alt=""></div>
+    ${ph ? `<div class="cov cov-photo" style="--cv:${cv.c};background-image:url('${esc(ph)}')"><span class="cd">${esc(countdown(t))}</span><h3>${esc(t.name)}</h3></div>` : `<div class="cov ${cv.dark ? 'cov-dark' : ''}" style="--cv:${cv.c}"><span class="cd">${esc(countdown(t))}</span><h3>${esc(t.name)}</h3><img src="${IMG(cv.b)}" alt=""></div>`}
     <div class="info"><div><div style="font-weight:900">${ic('pin', 'sm')} ${esc(t.dest || 'Destino por decidir')}</div><div class="small muted" style="font-weight:700">${esc(fmtRange(t))}</div></div>
     <div class="avs">${ms.map(m => avatarFor(m, 'sm')).join('')}${members.length > 5 ? `<span class="av sm" style="--c:var(--card2)">+${members.length - 5}</span>` : ''}</div></div></button>`;
 }
 function avatarFor(m, cls) { // para tarjetas fuera del viaje activo
   const n = m.guest ? (m.nick || 'Invitado') : ((profileOf(m.id) || {}).nick || CLAUDE_NAMES[m.id] || m.nick || 'Alguien');
   const c = m.guest ? PAL[m.color] || PAL.sand : PAL[(profileOf(m.id) || {}).color || m.color] || PAL.sand;
-  return `<span class="av ${cls}" style="--c:${c}" title="${esc(n)}">${esc(n[0].toUpperCase())}</span>`;
+  const ph = !m.guest && photoOf(m.id);
+  return `<span class="av ${cls}" style="--c:${c}" title="${esc(n)}">${ph ? `<img src="${esc(ph)}" alt="">` : esc(n[0].toUpperCase())}</span>`;
 }
 
 SCREENS.home = {
@@ -1322,7 +1382,7 @@ ACT.aboutBellie = () => openSheet({
 ACT.aboutData = () => openSheet({
   title: 'Tus datos', html: `<div class="stack small" style="font-weight:600">
   <p>${WEB && S.mode === 'remote' ? 'Tu cuenta y tus viajes se guardan en un servidor de Supabase en la Unión Europea (París). Cada viaje solo lo ven las personas que forman parte de él; tu nombre y color, solo quienes viajan contigo. Puedes borrar tu cuenta y tus datos cuando quieras desde tu perfil.' : S.mode === 'remote' ? 'Los viajes se guardan en Boardie y los ven todas las personas que tienen acceso a esta app. Solo aparecen en tu inicio los viajes a los que te unes.' : 'Estás en modo local: todo se guarda solo en este navegador y nadie más lo ve.'}</p>
-  ${WEB ? '<p>Bellie funciona en tu móvil: las ideas, el plan, la lectura de tickets y el chat se procesan en el propio dispositivo, sin enviar nada a ninguna IA.</p>' : '<p>Las sugerencias de Bellie se generan con IA a partir de los datos del viaje (destino, fechas, ideas y reservas). No añadas datos sensibles como documentos de identidad o números de tarjeta.</p>'}${WEB ? '<p>No añadas datos sensibles como documentos de identidad o números de tarjeta.</p><p><a href="privacidad.html" target="_blank" rel="noopener" style="color:var(--turq-d,#0F7F6E);font-weight:800">Política de privacidad</a></p>' : ''}
+  ${WEB ? '<p>Bellie funciona en tu móvil: las ideas, el plan, la lectura de tickets y el chat se procesan en el propio dispositivo. Solo si conectas tu propia IA (perfil → Bellie con IA) se envían a Claude los datos del viaje necesarios para responder.</p><p>Las fotos y los documentos se guardan en un almacén privado: solo los ven las personas del viaje (y tu foto de perfil, quienes viajan contigo).</p>' : '<p>Las sugerencias de Bellie se generan con IA a partir de los datos del viaje (destino, fechas, ideas y reservas). No añadas datos sensibles como documentos de identidad o números de tarjeta.</p>'}${WEB ? '<p>No añadas datos sensibles como documentos de identidad o números de tarjeta.</p><p><a href="privacidad.html" target="_blank" rel="noopener" style="color:var(--turq-d,#0F7F6E);font-weight:800">Política de privacidad</a></p>' : ''}
   <p>En las reservas, guarda solo el localizador y lo que el grupo necesita saber.</p></div>`
 });
 ACT.wipeLocal = async () => { if (!await dialog({ title: '¿Borrar todo?', text: 'Se eliminarán tu cuenta y tus viajes de este dispositivo.', ok: 'Borrar', danger: true })) return; try { localStorage.removeItem(LOCAL_KEY); } catch { } local.data = {}; S.me = null; Object.keys(H.subs).forEach(k => { H.subs[k].forEach(u => u()); }); H.subs = {}; H.idx = null; H.unsubIdx && H.unsubIdx(); H.unsubIdx = null; startLocal(); };
@@ -1362,12 +1422,17 @@ function wizRender(el, dir = 1) {
     <div class="f" style="display:grid;gap:8px;font-weight:800;margin-top:14px">Presupuesto<div class="chips wrap">${[['ajustado', 'Ajustado'], ['medio', 'Medio'], ['comodo', 'Cómodo']].map(([v, n]) => chip('bud', v, n, d.budget === v, true)).join('')}</div></div>
     <div class="two" style="margin-top:14px"><label class="f">Moneda del grupo<select class="in" name="currency">${curOptions(d.currency || 'EUR')}</select><span class="hint">Con la que saldaréis cuentas</span></label><label class="f">Moneda local<select class="in" name="localCurrency">${curOptions(d.localCurrency || curForDest(d.dest) || d.currency || 'EUR')}</select><span class="hint">La que usaréis allí</span></label></div>`;
   if (W.step === 3) h = `<h2 style="margin-top:8px">Elige la portada</h2><p class="muted" style="font-weight:600;margin-bottom:14px">Así lo reconoceréis de un vistazo.</p>
-    <div class="list" id="covers">${Object.entries(COVERS).map(([k, c]) => `<button type="button" class="trip" data-a="tog" data-g="cov" data-single data-v="${k}" aria-pressed="${d.cover === k}" style="${d.cover === k ? 'outline:3px solid var(--ink);outline-offset:2px' : ''}"><div class="cov ${c.dark ? 'cov-dark' : ''}" style="--cv:${c.c};height:104px"><span class="cd">${esc(d.start ? countdown(d) : 'Próximamente')}</span><h3>${esc(d.name || d.dest || 'Nuestro viaje')}</h3><img src="${IMG(c.b)}" alt="" style="height:110px"></div></button>`).join('')}</div>`;
+    <div class="list" id="covers"><button type="button" class="trip cov-pick" data-a="wizPhoto" style="${d.photoPrev ? 'outline:3px solid var(--ink);outline-offset:2px' : ''}">${d.photoPrev ? `<div class="cov cov-photo" style="height:104px;background-image:url('${d.photoPrev}')"><span class="cd">Tu foto</span><h3>${esc(d.name || d.dest || 'Nuestro viaje')}</h3></div>` : `<div class="cov" style="--cv:var(--card2);height:104px;display:flex;align-items:center;gap:12px"><span class="av lg" style="--c:var(--card)">${ic('camera')}</span><div><h3 style="margin:0;font-size:20px">Usar una foto</h3><span class="small muted" style="font-weight:700">Del destino, del grupo…</span></div></div>`}</button>${Object.entries(COVERS).map(([k, c]) => `<button type="button" class="trip" data-a="tog" data-g="cov" data-single data-v="${k}" aria-pressed="${d.cover === k && !d.photoPrev}" style="${d.cover === k && !d.photoPrev ? 'outline:3px solid var(--ink);outline-offset:2px' : ''}"><div class="cov ${c.dark ? 'cov-dark' : ''}" style="--cv:${c.c};height:104px"><span class="cd">${esc(d.start ? countdown(d) : 'Próximamente')}</span><h3>${esc(d.name || d.dest || 'Nuestro viaje')}</h3><img src="${IMG(c.b)}" alt="" style="height:110px"></div></button>`).join('')}</div>`;
   b.innerHTML = h; b.scrollTop = 0;
   b.classList.remove('in-fade'); void b.offsetWidth; b.classList.add('in-fade');
-  if (W.step === 3) b.addEventListener('toggled', () => $$('#covers .trip', b).forEach(x => x.style.outline = x.getAttribute('aria-pressed') === 'true' ? '3px solid var(--ink)' : ''), { once: false });
+  if (W.step === 3) b.addEventListener('toggled', () => { W.d.cover = pressedVals(el, 'cov')[0] || W.d.cover; W.d.photoBlob = null; W.d.photoPrev = null; wizRender(el); }, { once: true });
   const f = $('input', b); if (f && W.step === 0) setTimeout(() => f.focus(), 300);
 }
+ACT.wizPhoto = async () => {
+  const [f] = await pickFiles({ accept: 'image/*' }); if (!f) return;
+  try { W.d.photoPrev = await shrinkImage(f, 1200); W.d.photoBlob = dataURLtoBlob(W.d.photoPrev); } catch { return toast('No se pudo leer la imagen'); }
+  wizRender(NAV.el);
+};
 ACT.pickDest = t => { const el = NAV.el; const i = $('[name=dest]', el); i.value = t.dataset.v; const n = $('[name=name]', el); if (!n.value) n.value = `${t.dataset.v} con amigos`; };
 ACT.wizBack = () => { const el = NAV.el; wizCollect(el); if (W.step === 0) return back(); W.step--; wizRender(el, -1); };
 ACT.wizNext = async () => {
@@ -1389,6 +1454,7 @@ ACT.wizNext = async () => {
     await Store.set(`trips/${id}/members/${sid(S.uid)}`, { joinedAt: now(), role: 'creador' });
     await addMembership(S.uid, id);
   } catch { btn.disabled = false; btn.innerHTML = `${ic('check')} Crear viaje`; return; }
+  if (d.photoBlob) { try { const ref = await Files.put(d.photoBlob, `trips/${id}`, 'portada.jpg'); await Store.update('trips/' + id, { photo: ref }); } catch (e) { console.error(e); toast('El viaje está creado, pero no pude subir la foto de portada.'); } }
   NAV.stack = [['home', null]];
   show('invite', { id, fresh: true }, 'fwd');
 };
@@ -1774,7 +1840,7 @@ const cur = () => (T.trip && T.trip.currency) || 'EUR';
 function tripSubscribe(id) {
   if (T.id === id && T.subs.length) return;
   tripUnsub();
-  Object.assign(T, { migrated: false, id, trip: null, members: [], ideas: [], votes: [], duels: [], vmode: 'swipe', duelPair: null, planView: T.planView || 'lista', plan: null, bookings: [], expenses: [], loaded: {}, filter: 'todas', day: 0, slow: false });
+  Object.assign(T, { migrated: false, id, trip: null, members: [], ideas: [], votes: [], duels: [], vmode: 'swipe', duelPair: null, planView: T.planView || 'lista', plan: null, bookings: [], expenses: [], files: [], bkView: T.bkView || 'list', loaded: {}, filter: 'todas', day: 0, slow: false });
   newsStart(id); T.dayTouched = false;
   const p = 'trips/' + id; const mark = k => { T.loaded[k] = true; };
   const autoDay = () => { if (!T.dayTouched && inProgress(T.trip)) { const k = todayIdx(); if (k >= 0) T.day = k; } };
@@ -1788,6 +1854,7 @@ function tripSubscribe(id) {
   T.subs.push(Store.sub(p + '/plan/current', d => { mark('plan'); T.plan = d; autoDay(); rerender(); }));
   T.subs.push(Store.sub(p + '/bookings', l => { mark('bookings'); T.bookings = l; rerender(); }));
   T.subs.push(Store.sub(p + '/expenses', l => { mark('expenses'); T.expenses = l; rerender(); }));
+  T.subs.push(Store.sub(p + '/files', l => { T.files = l; rerender(); setTimeout(refreshDocBlocks, 30); }));
 }
 function tripUnsub() { T.subs.forEach(u => { try { u(); } catch { } }); T.subs = []; T.id = null; }
 function openTrip(id, tab = null, dir = 'fwd', replace) {
@@ -2088,6 +2155,171 @@ ACT.chooseTop = async () => {
   for (const i of add) await Store.update(`trips/${T.id}/ideas/${i.id}`, { status: 'chosen' }).catch(() => { });
   toast('Elegidas. ¡Ya podéis montar el plan!');
 };
+
+// ===== archivos: fotos de perfil, portadas y documentos del viaje =====
+// Una referencia es 'sb:<ruta>' (almacén privado de Supabase), 'data:…' (sin cuenta o demo) o 'assets/…' (archivos de la demo)
+const FILE_MAX = 15 * 1024 * 1024, FILE_MAX_LOCAL = 700 * 1024, FILE_MAX_DEMO = 6 * 1024 * 1024;
+const sbStore = () => (WEB && S.mode === 'remote' && typeof SB !== 'undefined' && SB) ? SB.storage.from('boardie') : null;
+const URLS = {}; let URLQ = new Set(), URLT = null;
+const EXT = { 'application/pdf': '.pdf', 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/heic': '.heic', 'image/gif': '.gif', 'application/vnd.apple.pkpass': '.pkpass', 'text/plain': '.txt' };
+function dataURLtoBlob(d) {
+  const [h, b64] = d.split(','); const mime = (h.match(/data:([^;]+)/) || [])[1] || 'application/octet-stream';
+  const bin = atob(b64); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  return new Blob([u], { type: mime });
+}
+const blobToDataURL = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); });
+const fileErr = (code, msg) => { const e = new Error(msg || code); e.code = code; return e; };
+const Files = {
+  async put(blob, dir, name = '') {
+    const demo = dir.includes(DEMO_ID);
+    const st = demo ? null : sbStore();
+    if (blob.size > FILE_MAX) throw fileErr('too_big');
+    if (st) {
+      const ext = (String(name).match(/\.[a-z0-9]{1,6}$/i) || [''])[0].toLowerCase() || EXT[blob.type] || '';
+      const path = `${dir}/${rid(14)}${ext}`;
+      const { error } = await st.upload(path, blob, { contentType: blob.type || 'application/octet-stream', upsert: false, cacheControl: '3600' });
+      if (error) throw error;
+      return 'sb:' + path;
+    }
+    if (blob.size > (demo ? FILE_MAX_DEMO : FILE_MAX_LOCAL)) throw fileErr('too_big_local');
+    return await blobToDataURL(blob);
+  },
+  url(ref) {
+    if (!ref) return null;
+    if (ref.startsWith('data:') || ref.startsWith('assets/')) return ref;
+    if (!ref.startsWith('sb:')) return null;
+    const c = URLS[ref]; if (c && c.exp > Date.now() + 120000) return c.url;
+    if (!URLQ.has(ref)) { URLQ.add(ref); clearTimeout(URLT); URLT = setTimeout(() => Files._fetch(true), 20); }
+    return c ? c.url : null;
+  },
+  async _fetch(redraw) {
+    const refs = [...URLQ]; URLQ = new Set(); const st = sbStore(); if (!st || !refs.length) return;
+    try {
+      const { data, error } = await st.createSignedUrls(refs.map(r => r.slice(3)), 3600);
+      if (error || !data) throw error;
+      data.forEach((d, i) => { URLS[refs[i]] = d.signedUrl ? { url: d.signedUrl, exp: Date.now() + 3500e3 } : { url: null, exp: Date.now() + 60e3 }; });
+    } catch (e) { console.error('urls', e); for (const r of refs) URLS[r] = { url: null, exp: Date.now() + 30e3 }; }
+    if (redraw) rerender();
+  },
+  async urlNow(ref) { const u = Files.url(ref); if (u) return u; clearTimeout(URLT); await Files._fetch(false); return URLS[ref] && URLS[ref].url; },
+  async del(ref) { const st = sbStore(); if (st && ref && ref.startsWith('sb:')) { try { await st.remove([ref.slice(3)]); } catch (e) { console.error(e); } } },
+};
+// elegir archivos sin depender de la pantalla (que puede repintarse mientras el selector está abierto)
+function pickFiles({ multiple = false, accept = '' } = {}) {
+  return new Promise(res => {
+    const i = document.createElement('input'); i.type = 'file'; i.multiple = multiple; if (accept) i.accept = accept;
+    i.style.display = 'none'; document.body.appendChild(i);
+    i.addEventListener('change', () => { res([...(i.files || [])]); i.remove(); }, { once: true });
+    i.click();
+  });
+}
+function fileErrMsg(e) {
+  if (e && e.code === 'too_big') return 'Ese archivo pesa más de 15 MB.';
+  if (e && e.code === 'too_big_local') return 'Sin cuenta solo caben archivos pequeños (hasta 700 KB). Crea tu cuenta para guardar documentos grandes.';
+  return 'No se pudo subir el archivo. Inténtalo de nuevo.';
+}
+// foto pequeña (perfil o portada): siempre JPEG reducido
+async function photoBlob(file, max) { return dataURLtoBlob(await shrinkImage(file, max)); }
+
+// ===== documentos del viaje =====
+const fsize = n => n >= 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+const fkind = f => /pdf/.test(f.mime || '') || /\.pdf$/i.test(f.name || '') ? 'pdf' : /^image\//.test(f.mime || '') ? 'img' : /pkpass/.test(f.mime || f.name || '') ? 'pass' : 'file';
+const FKIND = { pdf: ['PDF', '#E2652A'], img: ['Imagen', '#0F9B82'], pass: ['Pase', '#2E6FB8'], file: ['Archivo', '#8A97A6'] };
+const filesOf = (key, val) => (T.files || []).filter(f => (f[key] || '') === val).sort((a, b) => (a.at || 0) - (b.at || 0));
+function docIcon(f, big) {
+  const k = fkind(f), [n, c] = FKIND[k];
+  if (k === 'img') { const u = Files.url(f.ref); if (u) return `<span class="doc-ic${big ? ' big' : ''}"><img src="${esc(u)}" alt=""></span>`; }
+  return `<span class="doc-ic${big ? ' big' : ''}" style="--c:${c}">${k === 'pdf' ? '<b>PDF</b>' : ic(k === 'img' ? 'image' : k === 'pass' ? 'ticket' : 'file', big ? 'lg' : '')}</span>`;
+}
+function docRow(f) {
+  const who = f.by ? (f.by === ME() ? 'Tú' : memberName(f.by)) : '';
+  return `<button class="doc" data-a="openDoc" data-id="${esc(f.id)}">${docIcon(f)}<span class="grow"><b>${esc(f.name || 'Documento')}</b><span class="tiny muted">${esc(FKIND[fkind(f)][0])}${f.size ? ' · ' + fsize(f.size) : ''}${who ? ' · ' + esc(who) : ''}${f.at ? ' · ' + esc(fmtD(ymd(new Date(f.at)), { day: 'numeric', month: 'short' })) : ''}</span></span>${ic('right', 'sm')}</button>`;
+}
+function docsInner(key, val, label) {
+  const fs = filesOf(key, val);
+  return `${fs.map(docRow).join('')}<button class="btn soft sm" data-a="attachDoc" data-k="${key}" data-v="${esc(val)}">${ic('clip', 'sm')} ${esc(label || (fs.length ? 'Adjuntar otro' : 'Adjuntar billete, entrada o PDF'))}</button>`;
+}
+function docsBlock(key, val, label) { return `<div class="docs" data-docs="${key}" data-v="${esc(val)}"${label ? ` data-l="${esc(label)}"` : ''}>${docsInner(key, val, label)}</div>`; }
+function refreshDocBlocks() { $$('[data-docs]').forEach(el => { el.innerHTML = docsInner(el.dataset.docs, el.dataset.v, el.dataset.l); }); }
+async function uploadDocs(files, link = {}) {
+  if (!files.length) return;
+  if (ro()) return toast('Solo lectura');
+  const tid = T.id; let ok = 0;
+  toast(files.length === 1 ? 'Subiendo el documento…' : `Subiendo ${files.length} documentos…`);
+  for (const f of files) {
+    try {
+      const ref = await Files.put(f, `trips/${tid}`, f.name);
+      const id = 'f' + rid(10);
+      await Store.set(`trips/${tid}/files/${id}`, { name: String(f.name || 'documento').slice(0, 120), mime: f.type || '', size: f.size || 0, ref, booking: link.booking || '', stop: link.stop || '', stopTitle: link.stopTitle || '', by: ME(), at: now() });
+      ok++;
+    } catch (e) { console.error(e); toast(fileErrMsg(e)); }
+  }
+  if (ok) toast(ok === 1 ? 'Documento guardado en la carpeta' : `${ok} documentos guardados`);
+}
+ACT.attachDoc = async t => {
+  const key = t.dataset.k, v = t.dataset.v; const link = {};
+  if (key === 'booking') link.booking = v;
+  if (key === 'stop') { link.stop = v; const it = findStop(v); link.stopTitle = it ? it.title : ''; }
+  uploadDocs(await pickFiles({ multiple: true }), link);
+};
+ACT.uploadDocs = async () => uploadDocs(await pickFiles({ multiple: true }));
+function findStop(sid) { for (const d of (T.plan && T.plan.days) || []) for (const it of d.items || []) if (it.id === sid) return it; return null; }
+ACT.openDoc = t => {
+  const id = t.dataset.id;
+  openSheet({
+    title: '', live: () => {
+      const f = (T.files || []).find(x => x.id === id); if (!f) return `<div class="empty"><h3>Documento borrado</h3></div>`;
+      const k = fkind(f), u = Files.url(f.ref);
+      const st = f.stop && findStop(f.stop);
+      return `${k === 'img' ? (u ? `<img class="doc-prev" src="${esc(u)}" alt="${esc(f.name)}">` : '<div class="skel" style="height:220px"></div>') : `<div class="doc-hero">${docIcon(f, true)}</div>`}
+      <h2 style="font-size:22px;font-weight:900;line-height:1.15;margin:12px 0 4px;word-break:break-word">${esc(f.name || 'Documento')}</h2>
+      <p class="small muted" style="font-weight:700">${esc(FKIND[k][0])}${f.size ? ' · ' + fsize(f.size) : ''} · subido por ${esc(f.by === ME() ? 'ti' : memberName(f.by))}</p>
+      <div class="stack" style="margin-top:16px;gap:10px">
+        ${u ? `<a class="btn" href="${esc(u)}" target="_blank" rel="noopener">${ic('link')} Abrir</a>` : `<button class="btn" data-a="openDocNow" data-id="${esc(f.id)}">${ic('link')} Abrir</button>`}
+        <label class="f">Va con<select class="in" data-a-change="linkDoc" data-id="${esc(f.id)}"><option value="">La carpeta del viaje</option>${T.bookings.map(b => `<option value="b:${esc(b.id)}" ${f.booking === b.id ? 'selected' : ''}>${esc((BKT[b.type] || BKT.otro).n + ': ' + b.title)}</option>`).join('')}${f.stop && st ? `<option value="s:${esc(f.stop)}" selected>${esc('Parada: ' + st.title)}</option>` : ''}</select></label>
+        <div class="two"><button class="btn sec" data-a="renameDoc" data-id="${esc(f.id)}">${ic('edit', 'sm')} Renombrar</button><button class="btn danger" data-a="delDoc" data-id="${esc(f.id)}">${ic('trash', 'sm')} Borrar</button></div>
+      </div>`;
+    }
+  });
+};
+ACT.openDocNow = async t => {
+  const f = (T.files || []).find(x => x.id === t.dataset.id); if (!f) return;
+  const w = window.open('', '_blank'); const u = await Files.urlNow(f.ref);
+  if (!u) { w && w.close(); return toast('No se pudo abrir el documento'); }
+  if (w) w.location.href = u; else location.href = u;
+};
+ACT.linkDoc = async t => {
+  const v = t.value; const patch = { booking: '', stop: '', stopTitle: '' };
+  if (v.startsWith('b:')) patch.booking = v.slice(2);
+  if (v.startsWith('s:')) { const f = (T.files || []).find(x => x.id === t.dataset.id); Object.assign(patch, { stop: f.stop, stopTitle: f.stopTitle }); }
+  await Store.update(`trips/${T.id}/files/${t.dataset.id}`, patch).catch(() => { });
+  toast('Hecho');
+};
+ACT.renameDoc = async t => {
+  const f = (T.files || []).find(x => x.id === t.dataset.id); if (!f) return;
+  const n = prompt('Nuevo nombre del documento', f.name || ''); // prompt nativo: simple y accesible
+  if (n == null || !n.trim()) return;
+  await Store.update(`trips/${T.id}/files/${f.id}`, { name: n.trim().slice(0, 120) }).catch(() => { });
+};
+ACT.delDoc = async t => {
+  const f = (T.files || []).find(x => x.id === t.dataset.id); if (!f) return;
+  if (!await dialog({ title: '¿Borrar el documento?', text: `«${f.name}» desaparecerá para todo el grupo.`, ok: 'Borrar', danger: true })) return;
+  closeSheet();
+  try { await Store.del(`trips/${T.id}/files/${f.id}`); await Files.del(f.ref); toast('Documento borrado'); } catch { }
+};
+function docsView() {
+  const fs = T.files || [];
+  const byB = {}, loose = [], stops = [];
+  for (const f of fs) { const b = f.booking && T.bookings.find(x => x.id === f.booking); if (b) (byB[b.id] ||= []).push(f); else if (f.stop) stops.push(f); else loose.push(f); }
+  const head = `<div class="card folder-h"><img src="${IMG('mochila')}" alt=""><div class="grow"><b>La carpeta del viaje</b><p class="small muted" style="font-weight:600">Billetes, entradas, seguros o reservas en PDF o foto. Todo el grupo los tiene a mano, también sin buscar en el correo.</p></div></div>
+  <button class="btn" data-a="uploadDocs" style="margin:10px 0 4px">${ic('upload')} Subir documentos</button>`;
+  if (!fs.length) return `${head}<div class="empty" style="padding-top:18px"><h3>Aún no hay documentos</h3><p>Sube las tarjetas de embarque, la reserva del alojamiento o las entradas. También puedes adjuntarlos desde cada reserva.</p></div>`;
+  const sorted = [...T.bookings].filter(b => byB[b.id]).sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
+  return `${head}${sorted.map(b => { const t = BKT[b.type] || BKT.otro; return `<div class="grp-h row" style="gap:8px"><span class="ico sm" style="--c:${t.c}">${ic(t.i, 'sm')}</span>${esc(b.title)}</div><div class="list" style="gap:8px">${byB[b.id].map(docRow).join('')}</div>`; }).join('')}
+  ${stops.length ? `<div class="grp-h">Paradas del plan</div><div class="list" style="gap:8px">${stops.map(docRow).join('')}</div>` : ''}
+  ${loose.length ? `<div class="grp-h">Del viaje</div><div class="list" style="gap:8px">${loose.map(docRow).join('')}</div>` : ''}`;
+}
+ACT.bkView = t => { T.bkView = t.dataset.v; rerender(); };
 
 // ===== divisas =====
 // Cambios de referencia del BCE (1 EUR = x). La app los actualiza desde la base de datos (fx/latest),
@@ -2860,6 +3092,10 @@ function aiErr(e) {
   console.error('ai', e);
   if (e && e.code === 'not_granted') { S.ai = null; rerender(); toast('Bellie no tiene permiso para usar la IA aquí.'); }
   else if (e && e.code === 'rate_limited') toast('Bellie necesita un respiro. Prueba en un minuto.');
+  else if (e && e.code === 'bad_key') toast('Tu clave de Claude ya no funciona. Revísala en tu perfil → Bellie con IA.');
+  else if (e && e.code === 'no_credit') toast('Tu cuenta de Claude se ha quedado sin saldo. Añade crédito en console.anthropic.com.');
+  else if (e && e.code === 'overloaded') toast('Claude está saturado ahora mismo. Prueba en un rato.');
+  else if (e && e.code === 'network') toast('Sin conexión con Claude. Comprueba internet.');
   else toast('Bellie no ha podido responder. Inténtalo otra vez.');
 }
 const THINK = ['Desplegando el mapa…', 'Mirando qué os apetece…', 'Ordenando las ideas…', 'Buscando huecos en la agenda…', 'Casi lo tengo…'];
@@ -2876,7 +3112,7 @@ ACT.askIdeas = () => {
     title: 'Ideas de Bellie', html: `<div id="aiI"><div class="say"><img src="${IMG('curioso')}" alt="" class="tilt"><div class="bubble">${known ? `Tengo apuntados mis sitios favoritos de ${esc(T.trip.dest)}.` : `No conozco ${esc(T.trip.dest || 'ese destino')} a fondo, así que te propondré planes que funcionan en cualquier ciudad.`} ¿Busco algo en concreto? Las dejaré en el tablero para que las votéis.</div></div>
     <form id="aiF" class="stack"><div class="f" style="display:grid;gap:8px;font-weight:800">¿Cuántas?<div class="chips">${[3, 5, 8].map(n => chip('n', n, n + ' ideas', n === 5, true)).join('')}</div></div>
     <label class="f">Pídeme algo (opcional)<textarea class="in" name="q" maxlength="300" placeholder="Planes baratos, algo para un día de lluvia, sitios para cenar…"></textarea></label>
-    <button class="btn" type="submit" data-mode="local">${ic('spark')} Proponer ideas</button>${S.ai ? `<button class="btn sec" type="submit" data-mode="ai">${ic('spark')} Pedir a la IA (más variedad)</button><p class="hint center">La IA consume uso de Claude; lo demás funciona sin ella.</p>` : ''}</form></div>`,
+    <button class="btn" type="submit" data-mode="local">${ic('spark')} Proponer ideas</button>${S.ai ? `<button class="btn sec" type="submit" data-mode="ai">${ic('spark')} Pedir a la IA (más variedad)</button><p class="hint center">${S.ai && S.ai.personal ? 'La IA usa tu clave de Claude (cuesta unos céntimos); lo demás funciona sin ella.' : 'La IA consume uso de Claude; lo demás funciona sin ella.'}</p>` : ''}</form></div>`,
     mounted(el) {
       $('#aiF', el).addEventListener('submit', async e => {
         e.preventDefault(); const n = +(pressedVals(el, 'n')[0] || 5); const q = val(el, 'q'); const box = $('#aiI', el); const stop = thinking(box, 'salto');
@@ -2927,7 +3163,7 @@ function tabPlan() {
 const stopCat = it => (it.cat && PCATS[it.cat]) ? it.cat : ((T.ideas.find(i => i.id === it.ideaId) || {}).cat || 'otro');
 function stopHtml(it, k, di) {
   const ck = stopCat(it), c = PCATS[ck] || PCATS.otro;
-  return `<div class="row srow" data-k="${k}" style="align-items:flex-start;gap:8px;--sd:${CDARK[ck] || CDARK.otro}"><span class="grip" data-day="${di}" role="button" tabindex="0" aria-label="Arrastrar para mover «${esc(it.title)}»"></span><button class="stop ${it.done ? 'done' : ''}" data-a="editStop" data-day="${di}" data-k="${k}" style="--sc:${c.c};--sd:${CDARK[ck] || CDARK.otro}"><span class="row" style="gap:6px"><span class="t">${esc(it.time || '—')}</span><span class="sc">${ic(c.i, 'sm')}${esc(c.n)}</span></span><h4>${esc(it.title)}</h4>${it.note ? `<p>${esc(it.note)}</p>` : ''}${it.place || it.ideaId ? `<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:4px">${it.place ? `<span class="tag">${ic('pin', 'sm')}${esc(it.place)}</span>` : ''}${it.ideaId && T.ideas.some(i => i.id === it.ideaId) ? `<span class="tag">${ic('idea', 'sm')}Idea del grupo</span>` : ''}</div>` : ''}</button><button class="check" data-a="doneStop" data-day="${di}" data-k="${k}" aria-pressed="${!!it.done}" aria-label="Marcar como hecho" style="margin-top:12px">${ic('check', 'sm')}</button></div>`;
+  return `<div class="row srow" data-k="${k}" style="align-items:flex-start;gap:8px;--sd:${CDARK[ck] || CDARK.otro}"><span class="grip" data-day="${di}" role="button" tabindex="0" aria-label="Arrastrar para mover «${esc(it.title)}»"></span><button class="stop ${it.done ? 'done' : ''}" data-a="editStop" data-day="${di}" data-k="${k}" style="--sc:${c.c};--sd:${CDARK[ck] || CDARK.otro}"><span class="row" style="gap:6px"><span class="t">${esc(it.time || '—')}</span><span class="sc">${ic(c.i, 'sm')}${esc(c.n)}</span></span><h4>${esc(it.title)}</h4>${it.note ? `<p>${esc(it.note)}</p>` : ''}${it.place || it.ideaId ? `<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:4px">${it.place ? `<span class="tag">${ic('pin', 'sm')}${esc(it.place)}</span>` : ''}${it.ideaId && T.ideas.some(i => i.id === it.ideaId) ? `<span class="tag">${ic('idea', 'sm')}Idea del grupo</span>` : ''}${it.id && filesOf('stop', it.id).length ? `<span class="tag">${ic('clip', 'sm')}${filesOf('stop', it.id).length} ${filesOf('stop', it.id).length === 1 ? 'documento' : 'documentos'}</span>` : ''}</div>` : (it.id && filesOf('stop', it.id).length ? `<div class="row" style="gap:6px;margin-top:4px"><span class="tag">${ic('clip', 'sm')}${filesOf('stop', it.id).length} ${filesOf('stop', it.id).length === 1 ? 'documento' : 'documentos'}</span></div>` : '')}</button><button class="check" data-a="doneStop" data-day="${di}" data-k="${k}" aria-pressed="${!!it.done}" aria-label="Marcar como hecho" style="margin-top:12px">${ic('check', 'sm')}</button></div>`;
 }
 function dayPanel(d, di) {
   const flights = d.date ? T.bookings.filter(b => b.type === 'vuelo' && b.date === d.date) : [];
@@ -3035,6 +3271,8 @@ ACT.editDay = t => {
   openSheet({ title: `Día ${T.day + 1}`, html: `<form id="dF" class="stack"><label class="f">Título del día<input class="in" name="title" maxlength="60" value="${esc(d.title || '')}" placeholder="Por ejemplo, Barrios y miradores"></label><label class="f">Fecha<input class="in" type="date" name="date" value="${esc(d.date || '')}"></label><button class="btn" type="submit">Guardar</button>${T.plan.days.length > 1 ? `<button type="button" class="btn danger" data-a="delDay">${ic('trash')} Quitar este día</button>` : ''}</form>`, mounted(el) { $('#dF', el).addEventListener('submit', e => { e.preventDefault(); savePlan(p => { p.days[T.day].title = val(el, 'title'); p.days[T.day].date = val(el, 'date'); }); closeSheet(); }); } });
 };
 ACT.delDay = async () => { if (!await dialog({ title: '¿Quitar este día?', text: 'Se borrarán sus paradas.', ok: 'Quitar', danger: true })) return; closeSheet(); savePlan(p => { p.days.splice(T.day, 1); T.day = Math.max(0, T.day - 1); }); };
+// las paradas antiguas no tenían identificador: se lo damos al abrirlas para poder colgarles documentos
+function stopId(k) { const it = T.plan.days[T.day].items[k]; if (it.id) return it.id; const id = rid(6); it.id = id; const d = T.day; savePlan(p => { const x = p.days[d].items[k]; if (x && !x.id) x.id = id; }); return id; }
 function stopForm(k) {
   const it = k == null ? { time: '', title: '', note: '', place: '' } : T.plan.days[T.day].items[k];
   openSheet({
@@ -3044,6 +3282,7 @@ function stopForm(k) {
     <div class="f" style="display:grid;gap:8px;font-weight:800">Tipo<div class="chips wrap">${Object.entries(PCATS).map(([kk, c]) => chip('pc', kk, c.n, (k == null ? 'otro' : stopCat(it)) === kk, true, c.i)).join('')}</div></div>
     <label class="f">Notas<textarea class="in" name="note" maxlength="300">${esc(it.note || '')}</textarea></label>
     ${k != null && T.plan.days.length > 1 ? `<label class="f">Mover a<select class="in" name="day">${T.plan.days.map((d, j) => `<option value="${j}" ${j === T.day ? 'selected' : ''}>Día ${j + 1}${d.date ? ' · ' + fmtD(d.date) : ''}</option>`).join('')}</select></label>` : ''}
+    ${k != null ? `<div class="f" style="display:grid;gap:8px;font-weight:800">Documentos (entradas, reservas…)${docsBlock('stop', it.id || stopId(k))}</div>` : ''}
     <button class="btn" type="submit">Guardar</button>
     ${k != null ? `<div class="two"><button type="button" class="btn sec" data-a="moveStop" data-k="${k}" data-d="-1">${ic('up', 'sm')} Antes</button><button type="button" class="btn sec" data-a="moveStop" data-k="${k}" data-d="1">${ic('down', 'sm')} Después</button></div><button type="button" class="btn danger" data-a="delStop" data-k="${k}">${ic('trash')} Quitar parada</button>` : ''}</form>`,
     mounted(el) {
@@ -3076,7 +3315,7 @@ ACT.genPlan = () => {
     <div class="f" style="display:grid;gap:8px;font-weight:800">Ritmo<div class="chips">${[['tranquilo', 'Tranquilo'], ['equilibrado', 'Equilibrado'], ['intenso', 'Intenso']].map(([v, n]) => chip('pace', v, n, v === 'equilibrado', true)).join('')}</div></div>
     <label class="row" style="font-weight:800;min-height:44px"><input type="checkbox" name="extra" ${chosen.length ? '' : 'checked'} style="width:22px;height:22px;accent-color:var(--turq)"> Rellenar huecos con ideas mías</label>
     <label class="f">Algo más que deba saber<textarea class="in" name="q" maxlength="300" placeholder="Llegamos a mediodía, queremos una tarde libre…"></textarea></label>
-    ${S.ai ? `<label class="row" style="font-weight:800;min-height:44px"><input type="checkbox" name="useai" style="width:22px;height:22px;accent-color:var(--turq)"> <span>Usar IA <span class="hint" style="display:block">Más creativo; consume uso de Claude</span></span></label>` : ''}
+    ${S.ai ? `<label class="row" style="font-weight:800;min-height:44px"><input type="checkbox" name="useai" style="width:22px;height:22px;accent-color:var(--turq)"> <span>Usar IA <span class="hint" style="display:block">Más creativo; ${S.ai && S.ai.personal ? 'usa tu clave de Claude' : 'consume uso de Claude'}</span></span></label>` : ''}
     <button class="btn orange" type="submit">${ic('spark')} ${T.plan ? 'Rehacer el plan' : 'Crear el plan'}</button>${T.plan ? '<p class="hint center">El plan actual se sustituirá.</p>' : ''}</form></div>`,
     mounted(el) {
       $('#gF', el).addEventListener('submit', async e => {
@@ -3173,6 +3412,11 @@ function seedDemo() {
   B('b03', { type: 'alojamiento', title: 'Hotel en Hongdae', date: day(0), time: '19:00', end: day(4), place: 'Hongdae', ref: 'HD-55821', price: 820, paidBy: me, notes: 'Dos habitaciones; desayuno incluido.' });
   B('b04', { type: 'entrada', title: 'Teleférico y N Seoul Tower', date: day(1), time: '18:30', place: 'Namsan', ref: 'NST-30117', price: 105000, currency: 'KRW', rate: KRW, paidBy: 'g-lucia', createdAt: now() - 5 * H, by: 'g-lucia' });
   B('b05', { type: 'restaurante', title: 'Mesa en Maple Tree House', date: day(0), time: '20:30', place: 'Mapo', ref: '', price: '', paidBy: 'g-pablo', notes: 'A nombre de Pablo, para cinco.' });
+  // documentos de la carpeta del viaje
+  const F = (id, o) => put(`${P}/files/${id}`, { stop: '', stopTitle: '', ...o });
+  F('f01', { name: 'Tarjetas de embarque KE914.pdf', mime: 'application/pdf', size: 9300, ref: 'assets/demo-embarque.pdf', booking: 'b01', by: 'g-ana', at: t0 + 3 * 864e5 });
+  F('f02', { name: 'Confirmación hotel Hongdae.pdf', mime: 'application/pdf', size: 2300, ref: 'assets/demo-hotel.pdf', booking: 'b03', by: me, at: t0 + 3 * 864e5 + 6e5 });
+  F('f03', { name: 'Entradas teleférico N Seoul Tower.jpg', mime: 'image/jpeg', size: 113900, ref: 'assets/demo-entradas.jpg', booking: 'b04', by: 'g-lucia', at: now() - 5 * H });
   // gastos en varias monedas
   const E = (id, o) => put(`${P}/expenses/${id}`, { by: o.paidBy, createdAt: t0 + 4 * 864e5, currency: 'EUR', rate: 1, ...o });
   E('e01', { title: 'Vuelos ida y vuelta', amount: 4250, cat: 'transporte', paidBy: 'g-ana', split: all, date: ago(35), booking: 'b01' });
@@ -3311,6 +3555,12 @@ ACT.photo = t => {
 
 // ===== RESERVAS =====
 function tabBookings() {
+  const nd = (T.files || []).length;
+  const seg = `<div class="seg" style="margin-top:4px"><button class="${T.bkView !== 'docs' ? 'on' : ''}" data-a="bkView" data-v="list">${ic('ticket', 'sm')} Reservas</button><button class="${T.bkView === 'docs' ? 'on' : ''}" data-a="bkView" data-v="docs">${ic('file', 'sm')} Documentos${nd ? ` <span class="n" style="background:var(--turq)">${nd}</span>` : ''}</button></div>`;
+  if (T.bkView === 'docs') return seg + docsView();
+  return seg + tabBookingsList();
+}
+function tabBookingsList() {
   const list = [...T.bookings].sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999') || (a.time || '').localeCompare(b.time || ''));
   const td = ymd(today());
   const next = list.find(b => b.date && b.date >= td);
@@ -3322,7 +3572,7 @@ function tabBookings() {
   return `${nextHtml}${next && next.type !== 'vuelo' ? `<button class="next" data-a="booking" data-id="${esc(next.id)}" style="text-align:left;width:100%"><span class="tiny" style="font-weight:900;opacity:.8">LO PRÓXIMO · ${esc(fmtD(next.date, { weekday: 'long', day: 'numeric', month: 'long' }))}${next.time ? ' · ' + esc(next.time) : ''}</span><h3>${esc(next.title)}</h3><span class="small" style="font-weight:700;opacity:.85">${ic((BKT[next.type] || BKT.otro).i, 'sm')} ${esc((BKT[next.type] || BKT.otro).n)}${next.ref ? ' · ' + esc(next.ref) : ''}</span><img src="${IMG('vuelo')}" alt="" class="float"></button>` : ''}
   ${head}
   <p class="small muted" style="font-weight:700;margin:6px 4px 0">${list.length} ${list.length === 1 ? 'reserva' : 'reservas'}${total ? ' · ' + money(total, cur()) + ' en total' : ''}</p>
-  ${Object.entries(groups).map(([d, bs]) => `<div class="grp-h">${d ? esc(fmtD(d, { weekday: 'long', day: 'numeric', month: 'long' })) : 'Sin fecha'}</div><div class="list" style="gap:8px">${bs.map(b => { const t = BKT[b.type] || BKT.otro; return `<button class="bk" data-a="booking" data-id="${esc(b.id)}"><span class="ico" style="--c:${t.c}">${ic(t.i)}</span><div class="grow"><h4>${esc(b.title)}</h4><span class="small muted" style="font-weight:700">${b.time ? esc(b.time) + ' · ' : ''}${esc(t.n)}${b.place ? ' · ' + esc(b.place) : ''}</span></div>${b.price ? `<b class="amt">${money(num(b.price), b.currency || grpCur())}</b>` : ''}</button>`; }).join('')}</div>`).join('')}`;
+  ${Object.entries(groups).map(([d, bs]) => `<div class="grp-h">${d ? esc(fmtD(d, { weekday: 'long', day: 'numeric', month: 'long' })) : 'Sin fecha'}</div><div class="list" style="gap:8px">${bs.map(b => { const t = BKT[b.type] || BKT.otro; return `<button class="bk" data-a="booking" data-id="${esc(b.id)}"><span class="ico" style="--c:${t.c}">${ic(t.i)}</span><div class="grow"><h4>${esc(b.title)}${filesOf('booking', b.id).length ? ` <span class="clip">${ic('clip', 'sm')}${filesOf('booking', b.id).length}</span>` : ''}</h4><span class="small muted" style="font-weight:700">${b.time ? esc(b.time) + ' · ' : ''}${esc(t.n)}${b.place ? ' · ' + esc(b.place) : ''}</span></div>${b.price ? `<b class="amt">${money(num(b.price), b.currency || grpCur())}</b>` : ''}</button>`; }).join('')}</div>`).join('')}`;
 }
 ACT.newBooking = () => { if (ro()) return toast('Solo lectura'); bookingForm(null); };
 let SHEET_N = 0;
@@ -3338,6 +3588,7 @@ ACT.booking = t => {
       ${b.ref ? `<button class="card row" data-a="copyRef" data-v="${esc(b.ref)}" style="width:100%;margin-top:12px;text-align:left"><div class="grow"><small class="muted" style="font-weight:800">Localizador</small><div class="code" style="font-size:22px">${esc(b.ref)}</div></div>${ic('copy')}</button>` : ''}
       ${b.notes ? `<p style="font-weight:600;margin-top:12px">${esc(b.notes)}</p>` : ''}
       ${b.link && /^https:\/\//.test(b.link) ? `<a class="btn sec" style="margin-top:12px" href="${esc(b.link)}" target="_blank" rel="noopener">${ic('link')} Ver la reserva</a>` : ''}
+      <div class="grp-h" style="margin-top:16px">Documentos${filesOf('booking', b.id).length ? ' · ' + filesOf('booking', b.id).length : ''}</div>${docsBlock('booking', b.id)}
       <div class="two" style="margin-top:16px"><button class="btn sec" data-a="editBooking" data-id="${esc(b.id)}">${ic('edit', 'sm')} Editar</button><button class="btn danger" data-a="delBooking" data-id="${esc(b.id)}">${ic('trash', 'sm')} Borrar</button></div>`;
     }
   });
@@ -3346,7 +3597,10 @@ ACT.copyRef = t => copy(t.dataset.v, 'Localizador copiado');
 ACT.editBooking = t => bookingForm(T.bookings.find(x => x.id === t.dataset.id));
 ACT.delBooking = async t => { if (!await dialog({ title: '¿Borrar la reserva?', text: 'Los gastos de Cuentas no se tocan.', ok: 'Borrar', danger: true })) return; closeSheet(); await Store.del(`trips/${T.id}/bookings/${t.dataset.id}`).catch(() => { }); toast('Reserva borrada'); };
 function memberChips(g, sel, single) { return T.members.map(m => `<button type="button" class="chip" data-a="tog" data-g="${g}" data-v="${esc(m.id)}" ${single ? 'data-single' : ''} aria-pressed="${single ? sel === m.id : (sel || []).includes(m.id)}">${avatar(m, 'sm')}${esc(m.id === ME() ? 'Tú' : memberName(m))}</button>`).join(''); }
+let BF_FILES = [];
+ACT.bfPick = async () => { const fl = await pickFiles({ multiple: true }); if (!fl.length) return; BF_FILES = [...BF_FILES, ...fl]; const h = $('#bfFiles'); if (h) h.textContent = BF_FILES.map(f => f.name).join(' · '); };
 function bookingForm(b) {
+  BF_FILES = [];
   const d = b || { type: 'vuelo', paidBy: ME(), date: (T.trip && T.trip.start) || '' };
   openSheet({
     title: b ? 'Editar reserva' : 'Nueva reserva', full: true, html: `<form id="bF" class="stack" style="gap:14px">
@@ -3362,6 +3616,7 @@ function bookingForm(b) {
     <div class="f" style="display:grid;gap:8px;font-weight:800">¿Quién pagó?<div class="chips wrap">${memberChips('pb', d.paidBy, true)}</div></div>
     <label class="f">Notas<textarea class="in" name="notes" maxlength="400">${esc(d.notes || '')}</textarea></label>
     ${b ? '' : `<label class="row" style="font-weight:800;min-height:44px"><input type="checkbox" name="toExp" checked style="width:22px;height:22px;accent-color:var(--turq)"> Apuntar el pago en Cuentas, a partes iguales</label>`}
+    ${b ? '' : `<div class="f" style="display:grid;gap:8px;font-weight:800">Documentos<button type="button" class="btn soft sm" data-a="bfPick">${ic('clip', 'sm')} Adjuntar billete, entrada o PDF</button><span class="hint" id="bfFiles"></span></div>`}
     <p class="hint">No guardes datos de tarjeta ni documentos de identidad.</p>
     <button class="btn" type="submit">${b ? 'Guardar cambios' : 'Guardar reserva'}</button></form>`,
     mounted(el) {
@@ -3380,6 +3635,7 @@ function bookingForm(b) {
           if (toExp) await Store.set(`trips/${T.id}/expenses/e${rid(10)}`, { title, amount: data.price, currency: data.currency, rate: data.rate, rateDate: data.rateDate || '', cat: { vuelo: 'transporte', tren: 'transporte', coche: 'transporte', alojamiento: 'alojamiento', restaurante: 'comida', entrada: 'actividades' }[data.type] || 'otros', paidBy: data.paidBy, split: T.members.map(m => m.id), date: ymd(today()), by: ME(), booking: id, createdAt: now() });
         } catch { return; }
         closeSheet(); toast(toExp ? 'Reserva guardada y apuntada en Cuentas' : 'Reserva guardada');
+        if (!b && BF_FILES.length) { const fl = BF_FILES; BF_FILES = []; uploadDocs(fl, { booking: id }); }
       });
       if (!b) setTimeout(() => $('[name=title]', el).focus(), 350);
     }
@@ -3642,7 +3898,7 @@ ACT.chat = () => {
     if (busy || !q) return; busy = true; msgs.push({ r: 'u', t: q }); const out = { r: 'b', t: '' }; msgs.push(out); render();
     let local = null; try { local = chatLocal(q); } catch (e) { console.error(e); }
     if (local) { await sleep(350); out.t = local; busy = false; if (SHEET && SHEET.el === el) render(); return; }
-    if (!S.ai) { await sleep(350); out.t = `Eso no lo sé desde aquí: sin conexión a la IA solo conozco vuestro viaje. Pregúntame por el plan, lo que falta por votar, las reservas o las cuentas.`; busy = false; render(); return; }
+    if (!S.ai) { await sleep(350); out.t = `Eso no lo sé desde aquí: sin conexión a la IA solo conozco vuestro viaje. Pregúntame por el plan, lo que falta por votar, las reservas o las cuentas.${WEB ? ' Si quieres que conteste de todo, conecta tu IA en tu perfil → Bellie con IA.' : ''}`; busy = false; render(); return; }
     out.ai = true;
     const hist = msgs.slice(-12, -1).filter(m => m.t).map(m => ({ role: m.r === 'u' ? 'user' : 'assistant', content: m.t }));
     hist[0] = { role: 'user', content: `${BELLIE} Responde en pocas frases y con texto plano (sin markdown).\n\n${tripContext()}\n\nPregunta: ${hist[0].content}` };
@@ -3676,6 +3932,14 @@ ACT.tripMenu = () => {
     </div>`
   });
 };
+ACT.tripPhoto = async () => {
+  const [f] = await pickFiles({ accept: 'image/*' }); if (!f) return;
+  const id = T.id, old = T.trip && T.trip.photo; toast('Subiendo la foto…');
+  try { const ref = await Files.put(await photoBlob(f, 1200), `trips/${id}`, 'portada.jpg'); await Store.update('trips/' + id, { photo: ref }); if (old) Files.del(old); toast('Portada actualizada'); }
+  catch (e) { console.error(e); return toast(fileErrMsg(e)); }
+  const th = $('#tPh'); if (th) th.style.backgroundImage = `url('${Files.url(T.trip && T.trip.photo) || ''}')`;
+};
+ACT.tripPhotoOff = async () => { const old = T.trip && T.trip.photo; await Store.update('trips/' + T.id, { photo: '' }).catch(() => { }); if (old) Files.del(old); closeSheet(); toast('Foto de portada quitada'); };
 ACT.editTrip = () => {
   const t = T.trip;
   openSheet({
@@ -3685,7 +3949,8 @@ ACT.editTrip = () => {
     <div class="two"><label class="f">Ida<input class="in" type="date" name="start" value="${esc(t.start || '')}"></label><label class="f">Vuelta<input class="in" type="date" name="end" value="${esc(t.end || '')}"></label></div>
     <div class="two"><label class="f">Moneda del grupo<select class="in" name="currency">${curOptions(t.currency || 'EUR')}</select></label><label class="f">Moneda local<select class="in" name="localCurrency">${curOptions(t.localCurrency || curForDest(t.dest) || t.currency || 'EUR')}</select></label></div>
     <div class="f" style="display:grid;gap:8px;font-weight:800">Estilo<div class="chips wrap">${STYLES.map(s => chip('sty', s, s, (t.styles || []).includes(s))).join('')}</div></div>
-    <div class="f" style="display:grid;gap:8px;font-weight:800">Portada<div class="colors">${Object.entries(COVERS).map(([k, c]) => `<button type="button" class="sw" style="--c:${c.c}" data-a="tog" data-g="cov" data-single data-v="${k}" aria-pressed="${(t.cover || 'cielo') === k}" aria-label="${k}"></button>`).join('')}</div></div>
+    <div class="f" style="display:grid;gap:8px;font-weight:800">Foto de portada<div class="row" style="gap:10px"><div class="cover-thumb" id="tPh" style="--cv:${(COVERS[t.cover] || COVERS.cielo).c}${t.photo && Files.url(t.photo) ? `;background-image:url('${esc(Files.url(t.photo))}')` : ''}"></div><button type="button" class="btn soft sm auto" data-a="tripPhoto">${ic('camera', 'sm')} ${t.photo ? 'Cambiar foto' : 'Poner una foto'}</button>${t.photo ? `<button type="button" class="link small" data-a="tripPhotoOff">Quitar</button>` : ''}</div></div>
+    <div class="f" style="display:grid;gap:8px;font-weight:800">${t.photo ? 'Color (si quitas la foto)' : 'Color de portada'}<div class="colors">${Object.entries(COVERS).map(([k, c]) => `<button type="button" class="sw" style="--c:${c.c}" data-a="tog" data-g="cov" data-single data-v="${k}" aria-pressed="${(t.cover || 'cielo') === k}" aria-label="${k}"></button>`).join('')}</div></div>
     <p class="err hide" id="tErr"></p><button class="btn" type="submit">Guardar</button></form>`,
     mounted(el) {
       $('#tF', el).addEventListener('submit', async e => {
@@ -3810,7 +4075,7 @@ function cleanUrl() {
 let WEB_STARTED = false;
 async function bootWeb() {
   reset('splash'); local.load();
-  S.dl = webDownloads; S.ai = null; S.user = null;
+  S.dl = webDownloads; S.ai = userAI(); S.user = null;
   if (!SB) return show('offline', null, 'fade');
   rememberJoin();
   const msgT = setTimeout(() => { const m = $('#splashMsg'); if (m) m.textContent = 'Bellie está preparando vuestro tablero…'; }, 2500);
@@ -4029,9 +4294,10 @@ SCREENS.newpass = {
 
 // --- perfil: cuenta ---
 function webProfileExtra() {
-  if (S.mode !== 'remote') return `<div class="card" style="margin-top:16px;display:grid;gap:10px"><b>Estás probando sin cuenta</b><p class="small muted" style="font-weight:600">Tus viajes viven solo en este navegador. Crea una cuenta para compartirlos con tu grupo.</p><button class="btn soft" data-a="webToAuth">${ic('userplus')} Crear mi cuenta</button></div>`;
+  if (S.mode !== 'remote') return `<div class="menu" style="margin-top:12px"><button data-a="aiSettings">${ic('spark')}<span class="grow">Bellie con IA</span><span class="tiny muted" style="font-weight:800">${S.ai ? 'Conectada' : 'Sin conectar'}</span>${ic('right', 'sm')}</button></div><div class="card" style="margin-top:16px;display:grid;gap:10px"><b>Estás probando sin cuenta</b><p class="small muted" style="font-weight:600">Tus viajes viven solo en este navegador. Crea una cuenta para compartirlos con tu grupo.</p><button class="btn soft" data-a="webToAuth">${ic('userplus')} Crear mi cuenta</button></div>`;
   return `<div class="card" style="margin-top:16px;display:grid;gap:4px"><span class="tiny muted" style="font-weight:800;text-transform:uppercase;letter-spacing:.06em">Tu cuenta</span><b style="word-break:break-all">${esc(S.email || '')}</b></div>
   <div class="menu" style="margin-top:12px">
+    <button data-a="aiSettings">${ic('spark')}<span class="grow">Bellie con IA</span><span class="tiny muted" style="font-weight:800">${S.ai ? 'Conectada' : 'Sin conectar'}</span>${ic('right', 'sm')}</button>
     <button data-a="webChangePw">${ic('key')}<span class="grow">Cambiar contraseña</span>${ic('right', 'sm')}</button>
     <button data-a="webLogout">${ic('logout')}<span class="grow">Cerrar sesión</span>${ic('right', 'sm')}</button>
     <button data-a="webDeleteAccount" style="color:var(--bad)">${ic('trash')}<span class="grow">Borrar mi cuenta</span></button>
@@ -4091,10 +4357,110 @@ async function webPreview(code) {
   } catch (e) { console.error(e); return { t: null, mem: [] }; }
 }
 async function webDeleteTrip(id) {
+  if (T.trip && T.trip.createdBy && T.trip.createdBy !== S.uid) return toast('Solo quien creó el viaje puede borrarlo.');
+  // primero los archivos del viaje (fotos y documentos), mientras aún somos miembros
+  try {
+    const st = SB.storage.from('boardie');
+    for (let i = 0; i < 20; i++) {
+      const { data } = await st.list('trips/' + id, { limit: 1000 });
+      const paths = (data || []).filter(o => o.id).map(o => `trips/${id}/${o.name}`);
+      if (!paths.length) break; await st.remove(paths); if (paths.length < 1000) break;
+    }
+  } catch (e) { console.error('storage', e); }
   const { error } = await SB.rpc('delete_trip', { code: id });
   if (error) { console.error(error); return toast(/creó/.test(error.message || '') ? 'Solo quien creó el viaje puede borrarlo.' : 'No se pudo borrar el viaje.'); }
   tripUnsub(); reset('home', null, 'back'); toast('Viaje borrado');
 }
+
+// ===== IA personal: cada persona conecta su propia clave de Claude (API de Anthropic) =====
+// La clave se guarda solo en este dispositivo y las peticiones van directas de aquí a Anthropic.
+const AI_KEY = 'boardie-ai-v1';
+const AI_MODELS = { fast: 'claude-haiku-5-5', smart: 'claude-sonnet-5-5' };
+function aiError(status, body) {
+  const t = String((body && body.error && (body.error.message || body.error.type)) || '').toLowerCase();
+  const e = new Error(t || 'ai ' + status); e.status = status;
+  e.code = status === 401 || status === 403 ? 'bad_key' : status === 429 ? 'rate_limited' : status === 529 || /overloaded/.test(t) ? 'overloaded' : /credit|billing|balance/.test(t) ? 'no_credit' : status >= 500 ? 'server' : 'bad_request';
+  return e;
+}
+async function claudeCall(cfg, body, signal) {
+  let r;
+  try {
+    r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', signal, headers: { 'content-type': 'application/json', 'x-api-key': cfg.key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify(body) });
+  } catch (e) { if (e && e.name === 'AbortError') throw e; const x = new Error('network'); x.code = 'network'; throw x; }
+  if (!r.ok) { let j = null; try { j = await r.json(); } catch { } throw aiError(r.status, j); }
+  return r;
+}
+const b64 = blob => blobToDataURL(blob).then(d => d.split(',')[1]);
+function makeClaudeAI(cfg) {
+  const model = tier => tier === 'complex' ? AI_MODELS.smart : AI_MODELS.fast;
+  // chat con respuesta en directo
+  const ai = async (hist, opts = {}) => {
+    const messages = (typeof hist === 'string' ? [{ role: 'user', content: hist }] : hist).map(m => ({ role: m.role, content: m.content }));
+    const r = await claudeCall(cfg, { model: model(opts.modelTier), max_tokens: 1200, stream: true, messages }, opts.signal);
+    const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', text = '';
+    for (;;) {
+      const { value, done } = await rd.read(); if (done) break;
+      buf += dec.decode(value, { stream: true }); const lines = buf.split('\n'); buf = lines.pop();
+      for (const l of lines) {
+        if (!l.startsWith('data:')) continue;
+        let ev; try { ev = JSON.parse(l.slice(5)); } catch { continue; }
+        if (ev.type === 'content_block_delta' && ev.delta && ev.delta.text) { text += ev.delta.text; opts.onText && opts.onText({ text }); }
+        if (ev.type === 'error') throw aiError(500, ev);
+      }
+    }
+    return { text };
+  };
+  // respuesta en JSON (ideas, plan, tickets)
+  ai.json = async (prompt, opts = {}) => {
+    const content = [];
+    for (const im of opts.images || []) content.push({ type: 'image', source: { type: 'base64', media_type: im.type && /^image\/(jpeg|png|gif|webp)$/.test(im.type) ? im.type : 'image/jpeg', data: await b64(im) } });
+    content.push({ type: 'text', text: `${prompt}\n\nResponde SOLO con JSON válido, sin texto antes ni después y sin bloques de código.` });
+    const r = await claudeCall(cfg, { model: model(opts.modelTier), max_tokens: opts.modelTier === 'complex' ? 8000 : 4000, messages: [{ role: 'user', content }] }, opts.signal);
+    const j = await r.json(); const raw = (j.content || []).map(c => c.text || '').join('').trim().replace(/^```(?:json)?\s*|\s*```$/g, '');
+    const a = raw.search(/[[{]/), z = Math.max(raw.lastIndexOf('}'), raw.lastIndexOf(']'));
+    try { return JSON.parse(a >= 0 && z > a ? raw.slice(a, z + 1) : raw); } catch { const e = new Error('bad json'); e.code = 'bad_json'; throw e; }
+  };
+  ai.limits = async () => ({ images: true });
+  ai.personal = true;
+  return ai;
+}
+function userAI() { try { const c = JSON.parse(lsGet(AI_KEY) || 'null'); return c && c.key ? makeClaudeAI(c) : null; } catch { return null; } }
+const aiCfg = () => { try { return JSON.parse(lsGet(AI_KEY) || 'null'); } catch { return null; } };
+ACT.aiSettings = () => {
+  const c = aiCfg();
+  const el = openSheet({
+    title: 'Bellie con IA', full: true, html: `<div class="hero" style="margin-top:0;padding-bottom:110px"><img src="${IMG('entusiasmado')}" alt="" class="wave"><h2>Tu propia IA</h2><p>Bellie funciona sin IA. Si conectas tu cuenta de Claude, también podrá proponer ideas más variadas, montar el plan con IA, leer tickets difíciles y contestar preguntas sobre el destino.</p></div>
+    ${c ? `<div class="card row" style="gap:12px;margin-top:14px"><span class="av" style="--c:var(--mint)">${ic('check')}</span><div class="grow"><b>Conectada</b><div class="small muted" style="font-weight:700">Clave que acaba en …${esc(c.key.slice(-4))}</div></div><button class="btn danger sm auto" data-a="aiOff">Quitar</button></div>` : ''}
+    <div class="sec-h"><h2>${c ? 'Cambiar la clave' : 'Cómo conectarla'}</h2></div>
+    <ol class="steps-list"><li>Entra en <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a> con tu cuenta (o créala).</li><li>Pulsa <b>Create Key</b>, ponle de nombre «Boardie» y copia la clave.</li><li>Pégala aquí debajo.</li></ol>
+    <form id="aiF" class="stack" novalidate style="margin-top:12px">
+      <label class="f">Clave de la API de Claude<span class="pw"><input class="in code" name="aikey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…">${eyeBtn('aikey')}</span></label>
+      <p class="err hide" id="aiErr" role="alert"></p>
+      <button class="btn" type="submit" id="aiGo">${ic('spark')} Probar y guardar</button>
+    </form>
+    <div class="card small" style="margin-top:14px;font-weight:600;display:grid;gap:8px">
+      <p><b>Lo paga quien la conecta.</b> Cada petición cuesta unos céntimos y se cobra en tu cuenta de Anthropic, no en la de nadie del grupo. Puedes poner un límite de gasto en la consola.</p>
+      <p><b>Una suscripción de Claude (Pro o Max) no sirve aquí:</b> hace falta una clave de la API, que se paga aparte por uso.</p>
+      <p><b>Tu clave se queda en este dispositivo.</b> No se guarda en los servidores de Boardie ni la ve tu grupo. Cuando usas la IA, se envían a Anthropic los datos del viaje que hacen falta para responder.</p>
+    </div>`,
+  });
+  $('#aiF', el).addEventListener('submit', async e => {
+    e.preventDefault(); const key = $('[name=aikey]', el).value.trim(), er = $('#aiErr', el), b = $('#aiGo', el);
+    const fail = m => { er.textContent = m; er.classList.remove('hide'); };
+    er.classList.add('hide');
+    if (!/^sk-ant-[\w-]{20,}$/.test(key)) return fail('Eso no parece una clave de Claude. Empieza por «sk-ant-».');
+    busy(b, true, 'Probando…');
+    try { await claudeCall({ key }, { model: AI_MODELS.fast, max_tokens: 1, messages: [{ role: 'user', content: 'Hola' }] }); }
+    catch (x) { busy(b, false); return fail(x.code === 'bad_key' ? 'Claude no reconoce esa clave. Cópiala otra vez desde la consola.' : x.code === 'no_credit' ? 'La clave funciona, pero tu cuenta de Anthropic no tiene saldo. Añade crédito en la consola.' : x.code === 'network' ? 'No llego a Claude. Comprueba la conexión.' : 'Claude no ha respondido bien. Prueba en un momento.'); }
+    busy(b, false);
+    lsSet(AI_KEY, JSON.stringify({ key, at: Date.now() })); S.ai = userAI();
+    closeSheet(); toast('¡Listo! Bellie ya puede usar tu IA'); rerender();
+  });
+};
+ACT.aiOff = async () => {
+  if (!await dialog({ title: '¿Quitar tu IA?', text: 'Bellie seguirá funcionando sin IA. Puedes volver a conectarla cuando quieras.', ok: 'Quitar' })) return;
+  lsSet(AI_KEY, null); S.ai = null; closeSheet(); toast('IA desconectada'); rerender();
+};
 
 boot();
 }
