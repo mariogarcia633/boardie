@@ -4034,7 +4034,7 @@ const SDB = {
     return {
       onSnapshot: (cb, err) => S2.listen({ kind: 'doc', path, cb, err }),
       async get() { return S2.snapDoc(path, (await S2.fetch({ kind: 'doc', path }))[0]); },
-      async set(d) { const { error } = await SB.from('docs').upsert({ path, data: d }); if (error) throw dbErr(error); S2.touch(path); },
+      async set(d) { const { error } = await SB.rpc('doc_set', { p: path, d }); if (error) throw dbErr(error); S2.touch(path); },
       async update(d) { const { data, error } = await SB.rpc('doc_merge', { p: path, patch: d }); if (error) throw dbErr(error); if (!data) { const x = new Error('not found'); x.code = 'not_found'; throw x; } S2.touch(path); },
       async delete() { const { error } = await SB.from('docs').delete().eq('path', path); if (error) throw dbErr(error); S2.touch(path); },
     };
