@@ -2403,10 +2403,14 @@ ACT.bkView = t => { T.bkView = t.dataset.v; rerender(); };
 const IMG_TODO = new Map(); let IMG_RUN = false;
 const STOP_W = new Set('de del la las el los en por para con y a al un una unos unas tomar algo visita visitar paseo pasear ruta cena cenar comida comer ir ver tour excursion excursión noche dia día tarde mañana zona plan barrio centro mejor sitio sitios bar bares'.split(' '));
 const sigWords = s => nz(s || '').split(/[^a-z0-9ñ]+/).filter(w => w.length > 3 && !STOP_W.has(w));
+// banderas, escudos, mapas o logos no sirven como foto de un sitio
+const BAD_IMG = /(bandera|flag|escudo|coat[_ ]of[_ ]arms|blas[oó]n|mapa|_map|map_|locator|localizaci|location|logo|seal|emblem|sello|signature|firma|\.svg)/i;
+const IMG_V = 2;
 function ideaImg(i) {
   if (i.photo && String(i.photo).startsWith('data:image/')) return { url: i.photo, own: true };
-  if (i.img && i.img.url) return i.img;
-  if (!i.img && WEB && T.id && i.id && i.title && !ro()) { const k = T.id + '/' + i.id; if (!IMG_TODO.has(k)) { IMG_TODO.set(k, { tid: T.id, i: { ...i }, dest: (T.trip || {}).dest || '' }); setTimeout(runImgQueue, 400); } }
+  const stale = i.img && (i.img.v || 1) < IMG_V && (i.img.none || i.img.generic || BAD_IMG.test(i.img.url || ''));
+  if (i.img && i.img.url && !stale) return i.img;
+  if ((!i.img || stale) && WEB && T.id && i.id && i.title && !ro()) { const k = T.id + '/' + i.id; if (!IMG_TODO.has(k)) { IMG_TODO.set(k, { tid: T.id, i: { ...i }, dest: (T.trip || {}).dest || '' }); setTimeout(runImgQueue, 400); } }
   return null;
 }
 async function runImgQueue() {
@@ -2415,7 +2419,7 @@ async function runImgQueue() {
     for (const [k, job] of IMG_TODO) {
       if (job.done) continue; job.done = true;
       let img = null; try { img = await findIdeaImage(job.i, job.dest); } catch (e) { console.error('img', e); }
-      try { await Store.update(`trips/${job.tid}/ideas/${job.i.id}`, { img: img || { none: true, at: now() } }); } catch { }
+      try { await Store.update(`trips/${job.tid}/ideas/${job.i.id}`, { img: { ...(img || { none: true }), v: IMG_V, at: now() } }); } catch { }
       await sleep(250);
     }
   } finally { IMG_RUN = false; }
@@ -2438,15 +2442,15 @@ async function findIdeaImage(i, dest) {
   for (const lang of ['es', 'en']) {
     for (const q of tries) {
       let pages = []; try { pages = await wikiSearch(lang, q.trim()); } catch { }
-      const hit = pages.find(p => p.thumbnail && p.thumbnail.source && sigWords(p.title).some(w => keys.has(w)));
+      const hit = pages.find(p => p.thumbnail && p.thumbnail.source && !BAD_IMG.test(p.thumbnail.source) && sigWords(p.title).some(w => keys.has(w)));
       if (hit) return { url: hit.thumbnail.source, src: 'Wikipedia', page: hit.fullurl || `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(hit.title)}`, title: hit.title };
     }
   }
   // si no hay nada concreto: una foto del destino
   if (dest) {
-    for (const lang of ['es', 'en']) {
-      let pages = []; try { pages = await wikiSearch(lang, dest); } catch { }
-      const hit = pages.find(p => p.thumbnail && p.thumbnail.source && sigWords(p.title).some(w => sigWords(dest).includes(w)));
+    for (const [lang, q] of [['es', `${dest} vista ciudad`], ['es', `${dest} catedral`], ['en', dest]]) {
+      let pages = []; try { pages = await wikiSearch(lang, q); } catch { }
+      const hit = pages.find(p => p.thumbnail && p.thumbnail.source && /\.jpe?g/i.test(p.thumbnail.source) && !BAD_IMG.test(p.thumbnail.source));
       if (hit) return { url: hit.thumbnail.source, src: 'Wikipedia', page: hit.fullurl, title: hit.title, generic: true };
     }
   }
