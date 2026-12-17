@@ -3203,9 +3203,9 @@ ACT.askIdeas = () => {
         let k = 0;
         for (const x of list) {
           const cat = CATS[x.cat] ? x.cat : 'otro'; const url = /^https:\/\/[^\s]+$/.test(String(x.url || '')) ? String(x.url).slice(0, 400) : '';
-          await Store.set(`trips/${T.id}/ideas/b${rid(9)}`, { title: String(x.title).slice(0, 70), cat, note: String(x.note || '').slice(0, 400), place: String(x.place || '').slice(0, 60), duration: String(x.duration || '').slice(0, 20), cost: isFinite(+x.cost) ? +x.cost : '', link: url, by: 'bellie', real: !!S.ai.search, status: 'open', createdAt: now() + (k++) }).catch(() => { });
+          await Store.set(`trips/${T.id}/ideas/b${rid(9)}`, { title: String(x.title).slice(0, 70), cat, note: String(x.note || '').slice(0, 400), place: String(x.place || '').slice(0, 60), duration: String(x.duration || '').slice(0, 20), cost: isFinite(+x.cost) ? +x.cost : '', link: url, by: 'bellie', real: !!S.ai.search && !r.__offline, status: 'open', createdAt: now() + (k++) }).catch(() => { });
         }
-        closeSheet(); T.filter = 'votar'; rerender(); toast(list.length === 1 ? 'He dejado 1 idea real en el tablero' : `He dejado ${list.length} ideas reales en el tablero`);
+        closeSheet(); T.filter = 'votar'; rerender(); toast(r.__offline ? `He dejado ${list.length} ${list.length === 1 ? 'idea' : 'ideas'} de sitios conocidos (tu plan de IA no incluye buscar en internet)` : list.length === 1 ? 'He dejado 1 idea real en el tablero' : `He dejado ${list.length} ideas reales en el tablero`);
       });
     }
   });
@@ -4449,7 +4449,7 @@ async function webDeleteTrip(id) {
 // La clave se guarda solo en este dispositivo y las peticiones van directas de aquí al proveedor.
 const AI_KEY = 'boardie-ai-v1';
 const AI_PROV = {
-  gemini: { n: 'Gemini', co: 'Google', fast: 'gemini-flash-latest', smart: 'gemini-flash-latest', url: 'https://aistudio.google.com/apikey', site: 'aistudio.google.com', steps: 'Pulsa <b>Create API key</b> y cópiala. No hace falta tarjeta.', ph: 'AIza…', sub: '<b>Gratis:</b> no pongas tarjeta ni actives la facturación («billing»). El nivel gratuito tiene límites diarios, de sobra para un grupo. A cambio, Google puede usar lo que envías para mejorar sus productos.', free: true },
+  gemini: { n: 'Gemini', co: 'Google', fast: 'gemini-flash-lite-latest', smart: 'gemini-flash-lite-latest', url: 'https://aistudio.google.com/apikey', site: 'aistudio.google.com', steps: 'Pulsa <b>Create API key</b> y cópiala. No hace falta tarjeta.', ph: 'AIza…', sub: '<b>Gratis:</b> no pongas tarjeta ni actives la facturación («billing»). El nivel gratuito tiene límites diarios, de sobra para un grupo, pero no incluye buscar en internet: Bellie propondrá sitios reales que conoce, sin comprobarlos en vivo. A cambio, Google puede usar lo que envías para mejorar sus productos.', free: true },
   claude: { n: 'Claude', co: 'Anthropic', fast: 'claude-haiku-5-5', smart: 'claude-sonnet-5-5', url: 'https://console.anthropic.com/settings/keys', site: 'console.anthropic.com', steps: 'Pulsa <b>Create Key</b>, llámala «Boardie» y cópiala.', ph: 'sk-ant-…', sub: 'Una suscripción de Claude (Pro o Max) no sirve aquí: hace falta una clave de la API, que se paga aparte por uso.' },
   openai: { n: 'ChatGPT', co: 'OpenAI', fast: 'gpt-5.4-mini', smart: 'gpt-5.5', url: 'https://platform.openai.com/api-keys', site: 'platform.openai.com', steps: 'Pulsa <b>Create new secret key</b>, llámala «Boardie» y cópiala.', ph: 'sk-…', sub: 'Una suscripción de ChatGPT (Plus o Pro) no sirve aquí: hace falta una clave de la API, que se paga aparte por uso.' },
 };
@@ -4459,8 +4459,8 @@ function aiError(status, body, prov) {
   const t = String((er && (er.message || er.type || er.status || er.code)) || '').toLowerCase();
   const e = new Error(t || 'ai ' + status); e.status = status;
   e.code = status === 401 || status === 403 || /api.?key|invalid.*key|permission_denied|unauthenticated/.test(t) ? 'bad_key'
-    : /insufficient_quota|credit|billing|balance/.test(t) ? 'no_credit'
-    : status === 429 ? 'rate_limited' : status === 529 || /overloaded|unavailable/.test(t) ? 'overloaded'
+    : status === 429 ? (/insufficient_quota/.test(t) ? 'no_credit' : 'rate_limited')
+    : /insufficient_quota|credit balance|billing|balance/.test(t) ? 'no_credit' : status === 529 || /overloaded|unavailable/.test(t) ? 'overloaded'
     : status >= 500 ? 'server' : 'bad_request';
   return e;
 }
@@ -4524,7 +4524,11 @@ function geminiProvider(cfg) {
       const body = { contents: [{ role: 'user', parts }] };
       if (search) body.tools = [{ google_search: {} }];
       const model = cfg.model || (smart || search ? AI_PROV.gemini.smart : AI_PROV.gemini.fast);
-      const j = await (await aiFetch(`${base}${encodeURIComponent(model)}:generateContent`, { method: 'POST', signal, headers: H, body: JSON.stringify(body) }, 'gemini')).json();
+      let j;
+      for (let k = 0; ; k++) {
+        try { j = await (await aiFetch(`${base}${encodeURIComponent(model)}:generateContent`, { method: 'POST', signal, headers: H, body: JSON.stringify(body) }, 'gemini')).json(); break; }
+        catch (e) { if (k < 2 && (e.code === 'overloaded' || e.code === 'server')) { await sleep(1500 * (k + 1)); continue; } throw e; }
+      }
       return ((j.candidates || [])[0]?.content?.parts || []).map(p => p.text || '').join('');
     },
     test: () => aiFetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1', { headers: H }, 'gemini'),
@@ -4539,9 +4543,12 @@ function makeAI(cfg) {
     const text = await P.complete({ prompt, signal: opts.signal }); opts.onText && opts.onText({ text }); return { text };
   };
   ai.json = async (prompt, opts = {}) => parseAIJson(await P.complete({ prompt: prompt + JSON_TAIL, images: opts.images, smart: opts.modelTier === 'complex', signal: opts.signal }));
+  let noSearch = false;
   ai.search = async (prompt, opts = {}) => {
+    const offline = async () => { const r = await ai.json(prompt + '\n\nNo puedes buscar en internet: propón solo sitios reales y conocidos que sepas que existen, con su web oficial si la conoces.', { modelTier: 'complex', signal: opts.signal }); if (r && typeof r === 'object') r.__offline = true; return r; };
+    if (noSearch) return offline();
     try { return parseAIJson(await P.complete({ prompt: prompt + SEARCH_TAIL, search: true, maxUses: opts.maxUses, signal: opts.signal })); }
-    catch (e) { if (e.code === 'bad_request') return ai.json(prompt, { modelTier: 'complex' }); throw e; } // sin búsqueda disponible: sin internet
+    catch (e) { if (e.code === 'bad_request' || e.code === 'rate_limited' || e.code === 'no_credit') { noSearch = true; return offline(); } throw e; } // el plan no incluye búsqueda en internet
   };
   ai.limits = async () => ({ images: true });
   ai.personal = true; ai.provider = cfg.provider || 'claude';
