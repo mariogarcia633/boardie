@@ -713,6 +713,10 @@ claude-share{--claude-radius:999px;--claude-height:52px;--claude-font-family:"Nu
 .te-b.del{background:var(--bad);color:#fff}
 .adv summary{cursor:pointer;font-weight:800;font-size:14px;color:var(--muted);min-height:36px;display:flex;align-items:center}
 .tab .i{width:26px;height:26px}
+.ai-tag2{display:inline-block;margin-left:6px;font-size:10px;font-weight:900;padding:1px 6px;border-radius:99px;background:var(--card2);color:var(--muted);vertical-align:middle}
+.ai-tag2.free{background:var(--mint);color:#0D3862}
+.ai-seg button{flex-direction:column;gap:1px;min-height:54px}
+.ai-seg .ai-tag2{margin-left:0}
 
 </style>
 <script>window.BOARDIE_WEB = {"url": "https://xrerylcpdfyannxlhlgm.supabase.co", "key": "sb_publishable_lfGrqvtj6FqXzvY8ZsjD5Q_-mT7QExA", "app": "https://mariogarcia633.github.io/boardie/", "google": false};</script>
@@ -3174,10 +3178,10 @@ ACT.askIdeas = () => {
   const known = catalogFor((T.trip || {}).dest).known;
   const real = !!S.ai;
   openSheet({
-    title: 'Ideas de Bellie', html: `<div id="aiI">${real ? `<div class="say"><img src="${IMG('curioso')}" alt="" class="tilt"><div class="bubble">Buscaré en internet sitios que existen de verdad en ${esc(dest)}, con su enlace, y los dejaré en el tablero para que los votéis.</div></div>` : `<div class="card ai-cta"><img src="${IMG('entusiasmado')}" alt=""><div class="grow"><b>Ideas reales con tu IA</b><p class="small muted" style="font-weight:600">Conecta tu IA (Claude, ChatGPT o Gemini) y buscaré en internet sitios que existen de verdad en ${esc(dest)}, con su web. Cada persona usa la suya.</p><button class="btn sm auto" data-a="aiSettings" style="margin-top:8px">${ic('spark', 'sm')} Conectar mi IA</button></div></div>`}
+    title: 'Ideas de Bellie', html: `<div id="aiI">${real ? `<div class="say"><img src="${IMG('curioso')}" alt="" class="tilt"><div class="bubble">Buscaré en internet sitios que existen de verdad en ${esc(dest)}, con su enlace, y los dejaré en el tablero para que los votéis.</div></div>` : `<div class="card ai-cta"><img src="${IMG('entusiasmado')}" alt=""><div class="grow"><b>Ideas reales con tu IA</b><p class="small muted" style="font-weight:600">Conecta tu IA (Gemini es gratis) y buscaré en internet sitios que existen de verdad en ${esc(dest)}, con su web. Cada persona usa la suya.</p><button class="btn sm auto" data-a="aiSettings" style="margin-top:8px">${ic('spark', 'sm')} Conectar mi IA</button></div></div>`}
     <form id="aiF" class="stack" style="margin-top:12px"><div class="f" style="display:grid;gap:8px;font-weight:800">¿Cuántas?<div class="chips">${[3, 5, 8].map(n => chip('n', n, n + ' ideas', n === 5, true)).join('')}</div></div>
     <label class="f">Pídeme algo (opcional)<textarea class="in" name="q" maxlength="300" placeholder="Planes baratos, algo para un día de lluvia, sitios para cenar…"></textarea></label>
-    ${real ? `<button class="btn" type="submit" data-mode="ai">${ic('spark')} Buscar ideas reales</button><p class="hint center">${S.ai.personal ? `Usa tu ${esc(aiName())}: cada búsqueda cuesta unos céntimos.` : 'Usa la IA de Claude.'}</p><button class="link small" type="submit" data-mode="local" style="justify-self:center">O ideas rápidas sin IA</button>` : `<button class="btn sec" type="submit" data-mode="local">${ic('spark')} De momento, ideas sin IA</button><p class="hint center">${known ? `Salen de mi libreta de ${esc(dest)}: sitios conocidos, sin buscar en internet.` : `No conozco ${esc(dest)} a fondo: sin IA te propondré planes genéricos.`}</p>`}</form></div>`,
+    ${real ? `<button class="btn" type="submit" data-mode="ai">${ic('spark')} Buscar ideas reales</button><p class="hint center">${S.ai.personal ? (S.ai.provider === 'gemini' ? `Usa tu ${esc(aiName())} (nivel gratuito).` : `Usa tu ${esc(aiName())}: cada búsqueda cuesta unos céntimos.`) : 'Usa la IA de Claude.'}</p><button class="link small" type="submit" data-mode="local" style="justify-self:center">O ideas rápidas sin IA</button>` : `<button class="btn sec" type="submit" data-mode="local">${ic('spark')} De momento, ideas sin IA</button><p class="hint center">${known ? `Salen de mi libreta de ${esc(dest)}: sitios conocidos, sin buscar en internet.` : `No conozco ${esc(dest)} a fondo: sin IA te propondré planes genéricos.`}</p>`}</form></div>`,
     mounted(el) {
       $('#aiF', el).addEventListener('submit', async e => {
         e.preventDefault(); const n = +(pressedVals(el, 'n')[0] || 5); const q = val(el, 'q'); const box = $('#aiI', el);
@@ -4445,9 +4449,9 @@ async function webDeleteTrip(id) {
 // La clave se guarda solo en este dispositivo y las peticiones van directas de aquí al proveedor.
 const AI_KEY = 'boardie-ai-v1';
 const AI_PROV = {
+  gemini: { n: 'Gemini', co: 'Google', fast: 'gemini-flash-latest', smart: 'gemini-flash-latest', url: 'https://aistudio.google.com/apikey', site: 'aistudio.google.com', steps: 'Pulsa <b>Create API key</b> y cópiala. No hace falta tarjeta.', ph: 'AIza…', sub: '<b>Gratis:</b> no pongas tarjeta ni actives la facturación («billing»). El nivel gratuito tiene límites diarios, de sobra para un grupo. A cambio, Google puede usar lo que envías para mejorar sus productos.', free: true },
   claude: { n: 'Claude', co: 'Anthropic', fast: 'claude-haiku-5-5', smart: 'claude-sonnet-5-5', url: 'https://console.anthropic.com/settings/keys', site: 'console.anthropic.com', steps: 'Pulsa <b>Create Key</b>, llámala «Boardie» y cópiala.', ph: 'sk-ant-…', sub: 'Una suscripción de Claude (Pro o Max) no sirve aquí: hace falta una clave de la API, que se paga aparte por uso.' },
   openai: { n: 'ChatGPT', co: 'OpenAI', fast: 'gpt-5.4-mini', smart: 'gpt-5.5', url: 'https://platform.openai.com/api-keys', site: 'platform.openai.com', steps: 'Pulsa <b>Create new secret key</b>, llámala «Boardie» y cópiala.', ph: 'sk-…', sub: 'Una suscripción de ChatGPT (Plus o Pro) no sirve aquí: hace falta una clave de la API, que se paga aparte por uso.' },
-  gemini: { n: 'Gemini', co: 'Google', fast: 'gemini-flash-latest', smart: 'gemini-flash-latest', url: 'https://aistudio.google.com/apikey', site: 'aistudio.google.com', steps: 'Pulsa <b>Create API key</b> y cópiala.', ph: 'AIza…', sub: 'Gemini tiene un nivel gratuito con límites. Según las condiciones de Google, en el nivel gratuito lo que envías puede usarse para mejorar sus productos.' },
 };
 const aiName = () => { const c = aiCfg(); return c ? (AI_PROV[c.provider || 'claude'] || AI_PROV.claude).n : 'tu IA'; };
 function aiError(status, body, prov) {
@@ -4546,7 +4550,7 @@ function makeAI(cfg) {
 }
 function userAI() { try { const c = JSON.parse(lsGet(AI_KEY) || 'null'); return c && c.key ? makeAI(c) : null; } catch { return null; } }
 const aiCfg = () => { try { return JSON.parse(lsGet(AI_KEY) || 'null'); } catch { return null; } };
-let AI_PICK = 'claude';
+let AI_PICK = 'gemini';
 function aiSetupHtml(p) {
   const P = AI_PROV[p];
   return `<ol class="steps-list"><li>Entra en <a href="${P.url}" target="_blank" rel="noopener">${P.site}</a> con tu cuenta de ${P.co} (o créala).</li><li>${P.steps}</li><li>Pégala aquí debajo.</li></ol>
@@ -4559,15 +4563,15 @@ function aiSetupHtml(p) {
     <p class="small muted" style="font-weight:600;margin-top:10px">${P.sub}</p>`;
 }
 ACT.aiSettings = () => {
-  const c = aiCfg(); AI_PICK = (c && c.provider) || AI_PICK || 'claude';
+  const c = aiCfg(); AI_PICK = (c && c.provider) || 'gemini';
   const el = openSheet({
-    title: 'Bellie con IA', full: true, html: `<div class="hero" style="margin-top:0;padding-bottom:110px"><img src="${IMG('entusiasmado')}" alt="" class="wave"><h2>Tu propia IA</h2><p>Bellie funciona sin IA. Si conectas la tuya, buscará en internet ideas de sitios que existen de verdad, podrá montar el plan con IA y leerá los tickets difíciles.</p></div>
+    title: 'Bellie con IA', full: true, html: `<div class="hero" style="margin-top:0;padding-bottom:110px"><img src="${IMG('entusiasmado')}" alt="" class="wave"><h2>Tu propia IA</h2><p>Bellie funciona sin IA y gratis. Si conectas la tuya (Gemini es gratis), buscará en internet ideas de sitios que existen de verdad, podrá montar el plan con IA y leerá los tickets difíciles.</p></div>
     ${c ? `<div class="card row" style="gap:12px;margin-top:14px"><span class="av" style="--c:var(--mint)">${ic('check')}</span><div class="grow"><b>Conectada: ${esc((AI_PROV[c.provider || 'claude'] || AI_PROV.claude).n)}</b><div class="small muted" style="font-weight:700">Clave que acaba en …${esc(c.key.slice(-4))}${c.model ? ' · ' + esc(c.model) : ''}</div></div><button class="btn danger sm auto" data-a="aiOff">Quitar</button></div>` : ''}
     <div class="sec-h"><h2>${c ? 'Cambiar de IA o de clave' : '¿Qué IA usas?'}</h2></div>
-    <div class="seg" role="tablist">${Object.entries(AI_PROV).map(([k, P]) => `<button role="tab" data-a="aiPick" data-v="${k}" aria-selected="${AI_PICK === k}">${P.n}</button>`).join('')}</div>
+    <div class="seg ai-seg" role="tablist">${Object.entries(AI_PROV).map(([k, P]) => `<button role="tab" data-a="aiPick" data-v="${k}" aria-selected="${AI_PICK === k}">${P.n}<span class="ai-tag2 ${P.free ? 'free' : ''}">${P.free ? 'Gratis' : 'De pago'}</span></button>`).join('')}</div>
     <div id="aiSetup">${aiSetupHtml(AI_PICK)}</div>
     <div class="card small" style="margin-top:14px;font-weight:600;display:grid;gap:8px">
-      <p><b>Lo paga quien la conecta.</b> Cada petición cuesta unos céntimos (buscar ideas en internet, algo más) y se cobra en tu cuenta, no en la de nadie del grupo. Puedes poner un límite de gasto en la web del proveedor.</p>
+      <p><b>Gemini es gratis</b> con límites diarios. <b>Claude y ChatGPT son de pago</b>: cada petición cuesta unos céntimos y se cobra en tu cuenta, no en la de nadie del grupo.</p>
       <p><b>Tu clave se queda en este dispositivo.</b> No se guarda en los servidores de Boardie ni la ve tu grupo. Cuando usas la IA, se envían al proveedor que elijas los datos del viaje que hacen falta para responder.</p>
     </div>`,
   });
