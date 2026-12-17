@@ -694,6 +694,13 @@ claude-share{--claude-radius:999px;--claude-height:52px;--claude-font-family:"Nu
 .steps-list{margin:6px 0 0 20px;display:grid;gap:6px;font-weight:600}
 .steps-list a{color:var(--ink);font-weight:800}
 
+/* barra inferior solo con iconos */
+.tab{align-content:center;min-height:50px}
+.tab .i{width:26px;height:26px}
+
+.ai-cta{display:flex;gap:12px;align-items:flex-start}
+.ai-cta img{width:64px;flex:none}
+
 </style>
 <script>window.BOARDIE_WEB = {"url": "https://xrerylcpdfyannxlhlgm.supabase.co", "key": "sb_publishable_lfGrqvtj6FqXzvY8ZsjD5Q_-mT7QExA", "app": "https://mariogarcia633.github.io/boardie/", "google": false};</script>
 <script src="vendor/supabase.js"></script>
@@ -718,6 +725,7 @@ const sid = x => String(x).replace(/[^A-Za-z0-9_.~:@+-]/g, '-').slice(0, 120);
 const now = () => Date.now();
 
 const ICON = {
+  route: '<circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>',
   clip: '<path d="m21.4 11.1-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8l8.5-8.5a3.7 3.7 0 0 1 5.2 5.2l-8.5 8.5a1.8 1.8 0 0 1-2.6-2.6l7.8-7.8"/>',
   upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>',
   file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
@@ -1725,11 +1733,9 @@ function hoyCard() {
   const m = new Date().getHours() * 60 + new Date().getMinutes();
   const inTxt = s => { const x = toMin(s.time); if (x == null) return ''; const d = x - m; return d <= 0 ? 'ya' : d < 60 ? `en ${d} min` : `en ${Math.floor(d / 60)} h ${d % 60 ? (d % 60) + ' min' : ''}`; };
   const stopRow = (s, lab) => { const c = PCATS[s.cat] || PCATS.otro; return `<button class="hoy-stop" data-a="${s.bid ? 'booking' : 'editStop'}" ${s.bid ? `data-id="${esc(s.bid)}"` : `data-day="${di}" data-k="${s.k}"`} style="--sd:${CDARK[s.cat] || CDARK.otro};--sc:${c.c}"><span class="hoy-lab">${lab}</span><span class="t">${esc(s.time || '')}</span><b>${esc(s.title)}</b><span class="sc">${ic(c.i, 'sm')}${esc(c.n)}${s.place ? ' · ' + esc(s.place) : ''}</span></button>`; };
-  const doneN = (p.days[di].items || []).filter(i => i.done).length, totN = (p.days[di].items || []).length;
-  return `<section class="hoy in-fade"><div class="hoy-h"><span class="hoy-k">${ic('sun', 'sm')} HOY · DÍA ${n} DE ${tot}</span><span class="tiny" style="font-weight:800;opacity:.85">${doneN}/${totN} hechas</span></div>
+  return `<section class="hoy in-fade"><div class="hoy-h"><span class="hoy-k">${ic('sun', 'sm')} HOY · DÍA ${n} DE ${tot}</span></div>
   ${curS ? stopRow(curS, 'AHORA') : ''}${nextS ? stopRow(nextS, `SIGUIENTE ${inTxt(nextS) ? '· ' + inTxt(nextS).toUpperCase() : ''}`) : `<p style="font-weight:700;margin:4px 0">${curS ? 'Es la última parada del día.' : '¡Día completado!'}</p>`}
-  <div class="hoy-act"><button class="btn sm" data-a="hoyGasto">${ic('plus', 'sm')} Gasto</button><button class="btn sm" data-a="scanTicket">${ic('receipt', 'sm')} Ticket</button>${curS && !curS.bid && !curS.done ? `<button class="btn sm" data-a="doneStop" data-day="${di}" data-k="${curS.k}">${ic('check', 'sm')} Hecho</button>` : ''}</div>
-  <input type="file" accept="image/*" id="tkIn" hidden></section>`;
+  ${curS && !curS.bid && !curS.done ? `<div class="hoy-act"><button class="btn sm" data-a="doneStop" data-day="${di}" data-k="${curS.k}">${ic('check', 'sm')} Hecho</button></div>` : ''}</section>`;
 }
 ACT.hoyGasto = () => { if (ro()) return toast('Solo lectura'); expenseForm(null); };
 
@@ -1833,7 +1839,7 @@ function endCard() {
 
 // ===== viaje activo =====
 const T = { id: null, tab: 'ideas', trip: null, members: [], ideas: [], votes: [], plan: null, bookings: [], expenses: [], subs: [], loaded: {}, filter: 'todas', day: 0, slow: false };
-const TABS = [['ideas', 'Ideas', 'idea'], ['votos', 'Votos', 'users'], ['plan', 'Plan', 'pin'], ['reservas', 'Reservas', 'cal'], ['cuentas', 'Cuentas', 'coins']];
+const TABS = [['ideas', 'Ideas', 'idea'], ['votos', 'Votos', 'users'], ['plan', 'Plan', 'route'], ['reservas', 'Reservas', 'cal'], ['cuentas', 'Cuentas', 'coins']];
 const ME = () => sid(S.uid);
 const cur = () => (T.trip && T.trip.currency) || 'EUR';
 
@@ -1893,7 +1899,7 @@ SCREENS.trip = {
     const R = { ideas: tabIdeas, votos: tabVotes, plan: tabPlan, reservas: tabBookings, cuentas: tabMoney }[T.tab];
     return `${T.id === DEMO_ID ? `<div class="demo-bar">${ic('spark', 'sm')}<span class="grow">Modo demo · lo que cambies no se guarda</span><button class="link small" data-a="resetDemo">Reiniciar</button></div>` : ''}${newsCard()}${T.tab === 'plan' ? hoyCard() + endCard() : ''}<div class="tabc">${R()}</div>`;
   },
-  after: () => `${T.tab === 'votos' ? '' : `<button class="fab" data-a="chat" aria-label="Pregúntale a Bellie"><img src="${IMG('amable')}" alt=""></button>`}<nav class="tabbar" role="tablist">${TABS.map(([k, n, i]) => `<button class="tab" role="tab" data-a="tab" data-t="${k}" aria-selected="${T.tab === k}">${ic(i)}<span>${n}</span></button>`).join('')}</nav>`,
+  after: () => `<nav class="tabbar" role="tablist">${TABS.map(([k, n, i]) => `<button class="tab" role="tab" data-a="tab" data-t="${k}" aria-selected="${T.tab === k}" aria-label="${n}" title="${n}">${ic(i)}</button>`).join('')}</nav>`,
   mount(el, a) { T.tab = a.tab || 'ideas'; setTimeout(() => afterTripRender(el), 60); },
   refreshed(el) { afterTripRender(el); },
   leave(a, to) { if (!['invite', 'trip'].includes(to)) { /* mantener suscripción hasta salir a inicio */ } if (to === 'home') tripUnsub(); },
@@ -3107,34 +3113,38 @@ function thinking(el, img = 'vuelo', msgs = THINK) {
 
 ACT.askIdeas = () => {
   if (ro()) return toast('Solo lectura');
+  const dest = (T.trip || {}).dest || 'el destino';
   const known = catalogFor((T.trip || {}).dest).known;
+  const real = !!S.ai;
   openSheet({
-    title: 'Ideas de Bellie', html: `<div id="aiI"><div class="say"><img src="${IMG('curioso')}" alt="" class="tilt"><div class="bubble">${known ? `Tengo apuntados mis sitios favoritos de ${esc(T.trip.dest)}.` : `No conozco ${esc(T.trip.dest || 'ese destino')} a fondo, así que te propondré planes que funcionan en cualquier ciudad.`} ¿Busco algo en concreto? Las dejaré en el tablero para que las votéis.</div></div>
-    <form id="aiF" class="stack"><div class="f" style="display:grid;gap:8px;font-weight:800">¿Cuántas?<div class="chips">${[3, 5, 8].map(n => chip('n', n, n + ' ideas', n === 5, true)).join('')}</div></div>
+    title: 'Ideas de Bellie', html: `<div id="aiI">${real ? `<div class="say"><img src="${IMG('curioso')}" alt="" class="tilt"><div class="bubble">Buscaré en internet sitios que existen de verdad en ${esc(dest)}, con su enlace, y los dejaré en el tablero para que los votéis.</div></div>` : `<div class="card ai-cta"><img src="${IMG('entusiasmado')}" alt=""><div class="grow"><b>Ideas reales con tu IA</b><p class="small muted" style="font-weight:600">Conecta tu cuenta de Claude y buscaré en internet sitios que existen de verdad en ${esc(dest)}, con su web. Cada persona usa la suya.</p><button class="btn sm auto" data-a="aiSettings" style="margin-top:8px">${ic('spark', 'sm')} Conectar mi IA</button></div></div>`}
+    <form id="aiF" class="stack" style="margin-top:12px"><div class="f" style="display:grid;gap:8px;font-weight:800">¿Cuántas?<div class="chips">${[3, 5, 8].map(n => chip('n', n, n + ' ideas', n === 5, true)).join('')}</div></div>
     <label class="f">Pídeme algo (opcional)<textarea class="in" name="q" maxlength="300" placeholder="Planes baratos, algo para un día de lluvia, sitios para cenar…"></textarea></label>
-    <button class="btn" type="submit" data-mode="local">${ic('spark')} Proponer ideas</button>${S.ai ? `<button class="btn sec" type="submit" data-mode="ai">${ic('spark')} Pedir a la IA (más variedad)</button><p class="hint center">${S.ai && S.ai.personal ? 'La IA usa tu clave de Claude (cuesta unos céntimos); lo demás funciona sin ella.' : 'La IA consume uso de Claude; lo demás funciona sin ella.'}</p>` : ''}</form></div>`,
+    ${real ? `<button class="btn" type="submit" data-mode="ai">${ic('spark')} Buscar ideas reales</button><p class="hint center">${S.ai.personal ? 'Usa tu clave de Claude: cada búsqueda cuesta unos céntimos.' : 'Usa la IA de Claude.'}</p><button class="link small" type="submit" data-mode="local" style="justify-self:center">O ideas rápidas sin IA</button>` : `<button class="btn sec" type="submit" data-mode="local">${ic('spark')} De momento, ideas sin IA</button><p class="hint center">${known ? `Salen de mi libreta de ${esc(dest)}: sitios conocidos, sin buscar en internet.` : `No conozco ${esc(dest)} a fondo: sin IA te propondré planes genéricos.`}</p>`}</form></div>`,
     mounted(el) {
       $('#aiF', el).addEventListener('submit', async e => {
-        e.preventDefault(); const n = +(pressedVals(el, 'n')[0] || 5); const q = val(el, 'q'); const box = $('#aiI', el); const stop = thinking(box, 'salto');
-        if (!(e.submitter && e.submitter.dataset.mode === 'ai' && S.ai)) {
+        e.preventDefault(); const n = +(pressedVals(el, 'n')[0] || 5); const q = val(el, 'q'); const box = $('#aiI', el);
+        const useAI = e.submitter && e.submitter.dataset.mode === 'ai' && S.ai;
+        const stop = thinking(box, 'salto', useAI ? ['Buscando en internet…', 'Mirando qué hay en ' + dest + '…', 'Comprobando que existe…', 'Eligiendo lo mejor para vosotros…', 'Casi lo tengo…'] : THINK);
+        if (!useAI) {
           await sleep(700); const list = localIdeas(n, q); stop();
           if (!list.length) { box.innerHTML = `<div class="empty"><img src="${IMG('guino')}" alt=""><h3>¡Ya tenéis todas mis ideas!</h3><p>Todas mis propuestas para este destino están en el tablero.</p></div>`; return; }
           let k = 0;
           for (const x of list) await Store.set(`trips/${T.id}/ideas/b${rid(9)}`, { title: x.title, cat: x.cat, note: x.note, place: x.place, duration: x.duration, cost: x.cost, by: 'bellie', status: 'open', createdAt: now() + (k++) }).catch(() => { });
           closeSheet(); T.filter = 'votar'; rerender(); toast(`He dejado ${list.length} ideas en el tablero`); return;
         }
-        const prompt = `${BELLIE}\n\n${tripContext()}\n\nTAREA: Propón ${n} ideas nuevas de planes para este viaje que no repitan las del tablero y encajen con el estilo y presupuesto.${q ? ' Petición del grupo: ' + q : ''}\nResponde SOLO con JSON válido con esta forma exacta: {"ideas":[{"title":"máx. 6 palabras","cat":"cultura|comida|naturaleza|fiesta|relax|aventura|compras|otro","note":"1-2 frases cálidas explicando por qué","place":"barrio o lugar","duration":"p. ej. 2 h","cost":número aproximado por persona en ${cur()} (0 si gratis)}]}`;
+        const prompt = `${BELLIE}\n\n${tripContext()}\n\nTAREA: Propón ${n} ideas de planes REALES para este viaje a ${dest}: sitios, restaurantes, actividades o eventos que existan de verdad (comprueba en internet que siguen abiertos o en marcha${(T.trip || {}).start ? ' en las fechas del viaje' : ''}). Que no repitan las del tablero y encajen con el estilo y el presupuesto del grupo.${q ? ' Petición del grupo: ' + q : ''}\nFormato: {"ideas":[{"title":"nombre real del sitio o plan, máx. 7 palabras","cat":"cultura|comida|naturaleza|fiesta|relax|aventura|compras|otro","note":"1-2 frases cálidas: qué es y por qué os va a gustar","place":"barrio o zona","duration":"p. ej. 2 h","cost":número aproximado por persona en ${cur()} (0 si gratis),"url":"web oficial o página fiable donde verlo (https://…)"}]}`;
         let r;
-        try { r = await S.ai.json(prompt, { modelTier: 'default' }); } catch (er) { stop(); aiErr(er); closeSheet(); return; }
+        try { r = S.ai.search ? await S.ai.search(prompt, { maxUses: Math.min(6, n + 1) }) : await S.ai.json(prompt, { modelTier: 'default' }); } catch (er) { stop(); aiErr(er); closeSheet(); return; }
         stop();
         const list = (r && Array.isArray(r.ideas) ? r.ideas : []).filter(x => x && x.title).slice(0, 10);
         if (!list.length) { box.innerHTML = `<div class="empty"><img src="${IMG('atento')}" alt=""><h3>No me ha salido bien</h3><p>Prueba otra vez o reformula la petición.</p></div>`; return; }
         let k = 0;
         for (const x of list) {
-          const cat = CATS[x.cat] ? x.cat : 'otro';
-          await Store.set(`trips/${T.id}/ideas/b${rid(9)}`, { title: String(x.title).slice(0, 70), cat, note: String(x.note || '').slice(0, 400), place: String(x.place || '').slice(0, 60), duration: String(x.duration || '').slice(0, 20), cost: isFinite(+x.cost) ? +x.cost : '', by: 'bellie', status: 'open', createdAt: now() + (k++) }).catch(() => { });
+          const cat = CATS[x.cat] ? x.cat : 'otro'; const url = /^https:\/\/[^\s]+$/.test(String(x.url || '')) ? String(x.url).slice(0, 400) : '';
+          await Store.set(`trips/${T.id}/ideas/b${rid(9)}`, { title: String(x.title).slice(0, 70), cat, note: String(x.note || '').slice(0, 400), place: String(x.place || '').slice(0, 60), duration: String(x.duration || '').slice(0, 20), cost: isFinite(+x.cost) ? +x.cost : '', link: url, by: 'bellie', real: !!S.ai.search, status: 'open', createdAt: now() + (k++) }).catch(() => { });
         }
-        closeSheet(); T.filter = 'votar'; rerender(); toast(`He dejado ${list.length} ideas en el tablero`);
+        closeSheet(); T.filter = 'votar'; rerender(); toast(`He dejado ${list.length} ideas reales en el tablero`);
       });
     }
   });
@@ -3152,8 +3162,7 @@ function tabPlan() {
   T.day = Math.max(0, Math.min(T.day, p.days.length - 1));
   const placed = new Set(p.days.flatMap(x => (x.items || []).map(it => it.ideaId)).filter(Boolean));
   const left = chosen.filter(i => !placed.has(i.id));
-  const doneN = p.days.reduce((s, x) => s + (x.items || []).filter(i => i.done).length, 0), totN = p.days.reduce((s, x) => s + (x.items || []).length, 0);
-  return `<div class="row" style="margin:4px 0 8px;gap:8px">${p.summary ? `<button class="pill" data-a="planIntro" style="padding-right:14px">${avatar('bellie', 'sm')}<span>Mensaje de Bellie</span></button>` : ''}<span class="grow small muted" style="font-weight:800">${totN ? `${doneN}/${totN} hechas` : ''}</span><button class="iconbtn flat" data-a="planMenu" aria-label="Opciones del plan">${ic('sliders')}</button></div>
+  return `<div class="row" style="margin:4px 0 8px;gap:8px"><span class="grow"></span><button class="iconbtn flat" data-a="planMenu" aria-label="Opciones del plan">${ic('sliders')}</button></div>
   <div class="days drag" role="tablist">${p.days.map((x, k) => { const dt = pd(x.date); return `<button class="day" role="tab" data-a="pickDay" data-k="${k}" aria-selected="${k === T.day}"><small>${dt ? dt.toLocaleDateString('es-ES', { weekday: 'short' }) : 'Día'}</small><b>${dt ? dt.getDate() : k + 1}</b><small>${dt ? dt.toLocaleDateString('es-ES', { month: 'short' }) : ''}</small></button>`; }).join('')}<button class="day" data-a="addDay" aria-label="Añadir día" style="justify-content:center;align-content:center">${ic('plus')}</button></div>
   <div class="seg sm" role="tablist" style="margin:10px 0 4px">${[['lista', 'Lista', 'cal'], ['mapa', 'Mapa', 'pin']].map(([v, n, i]) => `<button role="tab" class="${T.planView === v ? 'on' : ''}" aria-selected="${T.planView === v}" data-a="planView" data-v="${v}">${ic(i, 'sm')}${n}</button>`).join('')}</div>
   ${T.planView === 'mapa' ? `<div class="in-fade"><div class="row" style="margin:8px 2px 10px"><span class="grow"><span class="small muted" style="font-weight:800;display:block">Día ${T.day + 1}${p.days[T.day].date ? ' · ' + esc(fmtD(p.days[T.day].date, { weekday: 'long', day: 'numeric', month: 'long' })) : ''}</span><span style="font-size:22px;font-weight:900;line-height:1.1;display:block">${esc(p.days[T.day].title || 'Sin título')}</span></span></div>${mapView(T.day)}</div>` : `<div class="dcar" id="dcar">${p.days.map(dayPanel).join('')}</div>
@@ -3219,6 +3228,7 @@ function bellieSays(text, foot = 'Toca para ver el plan') {
   o.addEventListener('click', close); o.tabIndex = -1; o.addEventListener('keydown', close); setTimeout(() => o.focus(), 50);
 }
 function maybePlanIntro() {
+  return; // el mensaje de Bellie sobre el plan ya no se muestra
   if (T.tab !== 'plan' || !T.plan || !T.plan.summary) return;
   const key = T.id + ':' + (T.plan.createdAt || ''); if (INTRO_SEEN.has(key)) return; INTRO_SEEN.add(key);
   bellieSays(T.plan.summary);
@@ -4420,6 +4430,23 @@ function makeClaudeAI(cfg) {
     const a = raw.search(/[[{]/), z = Math.max(raw.lastIndexOf('}'), raw.lastIndexOf(']'));
     try { return JSON.parse(a >= 0 && z > a ? raw.slice(a, z + 1) : raw); } catch { const e = new Error('bad json'); e.code = 'bad_json'; throw e; }
   };
+  // con búsqueda en internet (herramienta de Anthropic): para ideas de sitios que existen de verdad
+  ai.search = async (prompt, opts = {}) => {
+    const messages = [{ role: 'user', content: `${prompt}\n\nBusca en internet para que todo sea real y actual. Cuando termines, escribe el resultado SOLO en JSON válido entre <json> y </json>.` }];
+    const tools = [{ type: 'web_search_20250305', name: 'web_search', max_uses: opts.maxUses || 5 }];
+    let text = '';
+    for (let turn = 0; turn < 4; turn++) {
+      let j;
+      try { j = await (await claudeCall(cfg, { model: AI_MODELS.smart, max_tokens: 8000, tools, messages }, opts.signal)).json(); }
+      catch (e) { if (turn === 0 && e.code === 'bad_request') return ai.json(prompt, { modelTier: 'complex' }); throw e; } // sin búsqueda disponible: sin internet
+      text += (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
+      if (j.stop_reason !== 'pause_turn') break;
+      messages.push({ role: 'assistant', content: j.content });
+    }
+    const m = text.match(/<json>([\s\S]*?)<\/json>/); let raw = (m ? m[1] : text).trim().replace(/^```(?:json)?\s*|\s*```$/g, '');
+    const a = raw.search(/[[{]/), z = Math.max(raw.lastIndexOf('}'), raw.lastIndexOf(']'));
+    try { return JSON.parse(a >= 0 && z > a ? raw.slice(a, z + 1) : raw); } catch { const e = new Error('bad json'); e.code = 'bad_json'; throw e; }
+  };
   ai.limits = async () => ({ images: true });
   ai.personal = true;
   return ai;
@@ -4429,7 +4456,7 @@ const aiCfg = () => { try { return JSON.parse(lsGet(AI_KEY) || 'null'); } catch 
 ACT.aiSettings = () => {
   const c = aiCfg();
   const el = openSheet({
-    title: 'Bellie con IA', full: true, html: `<div class="hero" style="margin-top:0;padding-bottom:110px"><img src="${IMG('entusiasmado')}" alt="" class="wave"><h2>Tu propia IA</h2><p>Bellie funciona sin IA. Si conectas tu cuenta de Claude, también podrá proponer ideas más variadas, montar el plan con IA, leer tickets difíciles y contestar preguntas sobre el destino.</p></div>
+    title: 'Bellie con IA', full: true, html: `<div class="hero" style="margin-top:0;padding-bottom:110px"><img src="${IMG('entusiasmado')}" alt="" class="wave"><h2>Tu propia IA</h2><p>Bellie funciona sin IA. Si conectas tu cuenta de Claude, buscará en internet ideas de sitios que existen de verdad, podrá montar el plan con IA y leerá los tickets difíciles.</p></div>
     ${c ? `<div class="card row" style="gap:12px;margin-top:14px"><span class="av" style="--c:var(--mint)">${ic('check')}</span><div class="grow"><b>Conectada</b><div class="small muted" style="font-weight:700">Clave que acaba en …${esc(c.key.slice(-4))}</div></div><button class="btn danger sm auto" data-a="aiOff">Quitar</button></div>` : ''}
     <div class="sec-h"><h2>${c ? 'Cambiar la clave' : 'Cómo conectarla'}</h2></div>
     <ol class="steps-list"><li>Entra en <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a> con tu cuenta (o créala).</li><li>Pulsa <b>Create Key</b>, ponle de nombre «Boardie» y copia la clave.</li><li>Pégala aquí debajo.</li></ol>
@@ -4439,7 +4466,7 @@ ACT.aiSettings = () => {
       <button class="btn" type="submit" id="aiGo">${ic('spark')} Probar y guardar</button>
     </form>
     <div class="card small" style="margin-top:14px;font-weight:600;display:grid;gap:8px">
-      <p><b>Lo paga quien la conecta.</b> Cada petición cuesta unos céntimos y se cobra en tu cuenta de Anthropic, no en la de nadie del grupo. Puedes poner un límite de gasto en la consola.</p>
+      <p><b>Lo paga quien la conecta.</b> Cada petición cuesta unos céntimos (buscar ideas en internet, algo más) y se cobra en tu cuenta de Anthropic, no en la de nadie del grupo. Puedes poner un límite de gasto en la consola.</p>
       <p><b>Una suscripción de Claude (Pro o Max) no sirve aquí:</b> hace falta una clave de la API, que se paga aparte por uso.</p>
       <p><b>Tu clave se queda en este dispositivo.</b> No se guarda en los servidores de Boardie ni la ve tu grupo. Cuando usas la IA, se envían a Anthropic los datos del viaje que hacen falta para responder.</p>
     </div>`,
