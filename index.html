@@ -4791,9 +4791,10 @@ function ensureLeaflet() {
 }
 function realMapView(di, d, st, geo) {
   const now_ = nowStop(d, st); const sel = Math.min(st.length - 1, Math.max(0, (T.mapSel && T.mapSel[di] != null) ? T.mapSel[di] : now_.n));
-  const pending = st.some(s => s.approx && !s.bid);
+  const pending = T.id !== DEMO_ID && !ro() && (d.items || []).some(it => !Array.isArray(it.ll) && !it.geo && it.cat !== 'vuelo');
+  const rough = !pending && st.some(s => s.approx && !s.bid);
   return `<div class="mapwrap real"><div id="lmap" class="lmap" data-day="${di}" data-sel="${sel}" aria-label="Mapa del día ${di + 1}"></div>
-    ${pending ? `<span class="mnote" id="geoNote">${ic('pin', 'sm')} Buscando la ubicación exacta…</span>` : ''}
+    ${pending ? `<span class="mnote" id="geoNote">${ic('pin', 'sm')} Buscando la ubicación exacta…</span>` : rough ? `<span class="mnote">Las chinchetas claras son aproximadas: arrástralas a su sitio</span>` : ''}
     ${!st.length ? `<div class="mempty"><b>Día libre</b><span>Añade paradas para verlas en el mapa</span></div>` : ''}</div>
   ${mapCardsHtml(st, di, sel, now_)}`;
 }
@@ -4813,7 +4814,7 @@ async function initRealMap(root) {
   const markers = st.map((s, n) => {
     const m = L.marker(s.ll, { icon: L.divIcon({ className: 'lpin' + (s.approx ? ' approx' : '') + (s.done ? ' done' : ''), html: pinSvg(s, n), iconSize: [38, 50], iconAnchor: [19, 48] }), draggable: !s.bid && !ro(), keyboard: true, title: (s.time ? s.time + ' ' : '') + s.title });
     m.on('click', () => selectMap(n));
-    m.on('dragend', () => { const p = m.getLatLng(); savePlan(pl => { const it = pl.days[di] && pl.days[di].items[s.k]; if (it) it.ll = [+p.lat.toFixed(5), +p.lng.toFixed(5)]; }); toast('Ubicación corregida para todo el grupo'); });
+    m.on('dragend', () => { const p = m.getLatLng(); savePlan(pl => { const it = pl.days[di] && pl.days[di].items[s.k]; if (it) { it.ll = [+p.lat.toFixed(5), +p.lng.toFixed(5)]; it.geo = 'manual'; } }); toast('Ubicación corregida para todo el grupo'); });
     return m.addTo(map);
   });
   if (st.length > 1) L.polyline(st.map(s => s.ll), { color: '#0D3862', weight: 3, opacity: .55, dashArray: '2 8', lineCap: 'round' }).addTo(map);
@@ -4832,30 +4833,46 @@ function lmSelect(n, pan = true) {
 }
 // ubicación real de cada parada (Nominatim, de OpenStreetMap): una petición por segundo y se guarda en el plan
 const GEO_DONE = new Set();
-async function nominatim(q, near) {
+// del título de la parada saca el nombre del sitio: «Paseo por el Malecón» → «Malecón»
+function geoCore(title) {
+  let s = String(title || '').replace(/[«»"“”]/g, '').trim();
+  const m = s.match(/^(?:\S+\s+){0,5}?(?:en|al|a|por|del|desde|hasta|hacia|junto al?)\s+(?:el|la|los|las|un|una|unas|unos)?\s*(.{3,})$/i);
+  if (m) s = m[1];
+  else s = s.replace(/^(?:descubrir|visitar|visita|ver|conocer|explorar|recorrer|subir|probar|cenar|comer|tomar)\s+(?:el|la|los|las|un|una|unas|unos)?\s*/i, '');
+  return s.trim();
+}
+const GEO_STOP = new Set('para con unas unos buena buenas bueno buenos zona moda ciudad centro algo cosa sitio sitios tipico tipica local locales mejor mejores nuestro calle'.split(' '));
+const GEO_GENERIC = new Set('museo museu plaza real restaurante tiendas tienda bici valle parque jardin iglesia catedral paseo mercado bares playa mirador castillo palacio barrio ruta teatro puerto puente torre casa monte sierra lago gran nuevo nueva antiguo antigua viejo vieja santa santo calle'.split(' '));
+// palabras que tiene que llevar el nombre del sitio encontrado (las más concretas, si las hay)
+const geoWords = (s, dest) => { const dw = new Set(nz(dest).split(/\W+/)); const w = nz(s).split(/[^a-z0-9ñ]+/).filter(w => w.length >= 4 && !GEO_STOP.has(w) && !dw.has(w)); const sp = w.filter(x => !GEO_GENERIC.has(x)); return sp.length ? sp : w; };
+async function nominatim(q, near, must, extra = '') {
   const vb = near ? `&viewbox=${near[1] - .35},${near[0] + .25},${near[1] + .35},${near[0] - .25}&bounded=1` : '';
-  const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=es&q=${encodeURIComponent(q)}${vb}`);
-  if (!r.ok) return null; const j = await r.json(); return j && j[0] ? [+(+j[0].lat).toFixed(5), +(+j[0].lon).toFixed(5)] : null;
+  const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=4&accept-language=es&q=${encodeURIComponent(q)}${vb}${extra}`);
+  if (!r.ok) return null; const j = await r.json(); if (!Array.isArray(j)) return null;
+  // solo vale si el nombre del resultado comparte alguna palabra con lo que buscamos
+  const hit = must && must.length ? j.find(x => { const n = nz(`${x.name || ''} ${(x.display_name || '').split(',')[0]}`); return must.some(w => n.includes(w)); }) : j[0];
+  return hit ? [+(+hit.lat).toFixed(5), +(+hit.lon).toFixed(5)] : null;
 }
 async function geocodeDay(di) {
   const key = T.id + '/' + di; if (GEO_DONE.has(key) || ro() || T.id === DEMO_ID) return; GEO_DONE.add(key);
   const t = T.trip || {}; if (!t.dest) return;
   let center = Array.isArray(t.ll) ? t.ll : null;
-  if (!center) { try { center = await nominatim(t.dest); } catch { } if (center) { Store.update('trips/' + T.id, { ll: center }).catch(() => { }); await sleep(1100); } }
+  if (!center) { try { center = await nominatim(t.dest, null, null, '&featureType=settlement'); } catch { } if (center) { Store.update('trips/' + T.id, { ll: center }).catch(() => { }); await sleep(1100); } }
   const d = T.plan && T.plan.days[di]; if (!d) return;
   const found = {};
   for (const [k, it] of (d.items || []).entries()) {
-    if (Array.isArray(it.ll) || it.geo === 'none' || it.cat === 'vuelo') continue;
+    if (Array.isArray(it.ll) || it.geo || it.cat === 'vuelo') continue;
+    const core = geoCore(it.title); const must = geoWords(core, t.dest);
     let ll = null;
-    for (const q of [it.place && `${it.title}, ${it.place}, ${t.dest}`, it.place && `${it.place}, ${t.dest}`, `${it.title}, ${t.dest}`].filter(Boolean)) {
-      try { ll = await nominatim(q, center); } catch { }
+    if (must.length) for (const q of [...new Set([`${core}, ${t.dest}`, `${it.title}, ${t.dest}`, `${must.join(' ')}, ${t.dest}`])]) {
+      try { ll = await nominatim(q, center, must); } catch { }
       await sleep(1100);
       if (ll) break;
     }
     found[it.id || 'k' + k] = { k, ll };
   }
   if (!Object.keys(found).length) { const n = $('#geoNote'); if (n) n.remove(); return; }
-  savePlan(p => { const items = p.days[di] && p.days[di].items || []; for (const [id, f] of Object.entries(found)) { const it = items.find((x, kk) => (x.id || 'k' + kk) === id) || items[f.k]; if (!it || Array.isArray(it.ll)) continue; if (f.ll) it.ll = f.ll; else it.geo = 'none'; } });
+  savePlan(p => { const items = p.days[di] && p.days[di].items || []; for (const [id, f] of Object.entries(found)) { const it = items.find((x, kk) => (x.id || 'k' + kk) === id) || items[f.k]; if (!it || Array.isArray(it.ll)) continue; if (f.ll) { it.ll = f.ll; it.geo = 'osm'; } else it.geo = 'none'; } });
 }
 
 // ===== ficha mínima de una parada del plan, con enlaces útiles =====
