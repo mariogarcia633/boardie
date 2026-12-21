@@ -1514,7 +1514,7 @@ SCREENS.onboard = {
   },
 };
 ACT.obNext = () => { const sl = $('#slides'); const i = Math.round(sl.scrollLeft / sl.clientWidth); if (i >= SLIDES.length - 1) return ACT.obSkip(); sl.scrollTo({ left: (i + 1) * sl.clientWidth, behavior: 'smooth' }); };
-ACT.obSkip = () => { if (S.me) return back(); try { localStorage.setItem('boardie-intro-v1', '1'); } catch { } pinTo(WEB && !S.uid ? 'auth' : 'account'); };
+ACT.obSkip = () => { if (S.me) return back(); try { localStorage.setItem('boardie-intro-v1', '1'); } catch { } show(WEB && !S.uid ? 'auth' : 'account', null, 'fwd'); };
 
 // foto de perfil en edición (se sube al guardar)
 const ACC = { blob: null, preview: null, removed: false };
@@ -1571,7 +1571,7 @@ ACT.saveAccount = async () => {
   try { await Store.set('profiles/' + sid(S.uid), data); } catch { return; }
   ACC.blob = null;
   S.me = data; PROFILES[sid(S.uid)] = data;
-  if (first) { toast(`¡Bienvenido a bordo, ${nick}!`); if (!routeFromHash()) reset('home', null, 'fwd'); }
+  if (first) { toast(`¡Bienvenido a bordo, ${nick}!`); if (!routeFromHash()) { NAV.stack = []; pinTo('home'); } }
   else { toast('Perfil actualizado'); back(); }
 };
 ACT.back = () => back();
