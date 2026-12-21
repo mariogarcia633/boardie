@@ -397,12 +397,9 @@ claude-share{--claude-radius:999px;--claude-height:52px;--claude-font-family:"Nu
 .voters{display:flex;flex-wrap:wrap;gap:6px}
 
 /* avión de transición */
-.planeov{position:absolute;inset:0;z-index:30;pointer-events:none;overflow:hidden}
-.planeov .rope{position:absolute;inset:0}
-.planeov .rope path{fill:none;stroke:#0D3862;stroke-width:2.5;stroke-linecap:round;stroke-dasharray:1 0}
-.planeov .plane{position:absolute;left:0;top:0;width:130px;height:56px;filter:drop-shadow(0 8px 10px rgba(13,56,98,.25));will-change:transform}
-.planeov .trail{position:absolute;left:0;top:0;width:90px;height:16px;background:repeating-linear-gradient(90deg,transparent 0 10px,rgba(255,255,255,.95) 10px 26px);border-radius:9px;transform-origin:100% 50%;mask:linear-gradient(90deg,transparent,#000)}
-.hook{position:absolute;left:50%;top:12px;width:22px;height:22px;margin-left:-11px;border-radius:50%;border:4px solid #0D3862;background:var(--orange);z-index:9;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.pinov{position:absolute;inset:0;z-index:30;pointer-events:none;overflow:hidden}
+.pin-d{position:absolute;width:52px;height:52px;transform-origin:50% 100%;filter:drop-shadow(0 6px 8px rgba(13,56,98,.25))}
+.pin-sh{position:absolute;width:28px;height:8px;border-radius:50%;background:#0D3862;opacity:0}
 
 /* paradas por tipo */
 .stop{background:color-mix(in srgb,var(--sc,#fff) 34%,var(--card));border-color:color-mix(in srgb,var(--sd,var(--line)) 30%,transparent);border-left:5px solid var(--sd,var(--line))}
@@ -1300,44 +1297,38 @@ function show(name, arg, dir = 'fwd') {
   def.mount && def.mount(el, arg);
   setHash(routeHash(name, arg));
 }
-// avión que se lleva la pantalla
-const PLANE_SVG = `<svg viewBox="0 0 130 56" width="130" height="56" aria-hidden="true"><path d="M14 27 4 7h11l17 17z" fill="#FD6D27"/><path d="M12 30c0-6 9-9 22-9h62c16 0 28 4 28 9s-12 9-28 9H34c-13 0-22-3-22-9z" fill="#FEFFF9" stroke="#0D3862" stroke-width="3"/><path d="M101 23c9 0 16 2 19 6h-17z" fill="#0D3862"/><path d="M20 33h78" stroke="#FD6D27" stroke-width="3" stroke-linecap="round"/>${[44, 54, 64, 74, 84].map(x => `<circle cx="${x}" cy="27" r="3" fill="#5DAA9D"/>`).join('')}<path d="M56 32h22L62 52H50z" fill="#0D3862"/><path d="M8 30 0 31" stroke="#0D3862" stroke-width="3" stroke-linecap="round"/></svg>`;
-function planeTo(name, arg) {
+// transición «chincheta»: cae el pin naranja de Bellie y la pantalla nueva se abre en círculo desde su punta
+const PIN_SVG = `<svg viewBox="0 0 24 24" width="52" height="52" aria-hidden="true"><path d="M12 22.5s-7.2-6.4-7.2-12.3a7.2 7.2 0 0 1 14.4 0c0 5.9-7.2 12.3-7.2 12.3Z" fill="#FD6D27"/><circle cx="12" cy="10.2" r="2.9" fill="#FEFFF9"/></svg>`;
+function pinTo(name, arg) {
   const old = NAV.el;
-  if (!old || matchMedia('(prefers-reduced-motion: reduce)').matches) return show(name, arg, 'fade');
+  if (!old || matchMedia('(prefers-reduced-motion: reduce)').matches || !Element.prototype.animate) return show(name, arg, 'fade');
   const app = $('#app'), W = app.clientWidth, H = app.clientHeight;
   show(name, arg, 'none'); const neu = NAV.el;
-  old.style.pointerEvents = 'none'; old.style.boxShadow = '0 20px 60px rgba(13,56,98,.35)'; old.style.borderRadius = '0';
-  const hookEl = document.createElement('span'); hookEl.className = 'hook'; old.appendChild(hookEl);
-  const ov = document.createElement('div'); ov.className = 'planeov';
-  ov.innerHTML = `<svg class="rope" width="${W}" height="${H}"><path d="" /></svg><div class="trail"></div><div class="plane">${PLANE_SVG}</div>`;
+  old.style.pointerEvents = 'none';
+  const cx = W / 2, cy = Math.round(H * .5);
+  // la pantalla nueva, encima y recortada a un círculo que sale de la punta del pin
+  neu.style.zIndex = 3; neu.style.clipPath = `circle(0px at ${cx}px ${cy}px)`;
+  const ov = document.createElement('div'); ov.className = 'pinov';
+  ov.innerHTML = `<span class="pin-sh"></span><span class="pin-d">${PIN_SVG}</span>`;
   app.appendChild(ov);
-  const pl = $('.plane', ov), rope = $('.rope path', ov), trail = $('.trail', ov);
-  neu.style.transformOrigin = '50% 50%'; neu.style.transform = 'scale(.92)'; neu.style.filter = 'brightness(.92)';
-  const ease = u => u < .5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2, eo = u => 1 - (1 - u) ** 3, ei = u => u ** 2.2;
-  const lerp = (a, b, u) => a + (b - a) * u, cl = u => Math.max(0, Math.min(1, u));
-  const hx0 = W / 2, hy0 = 22, P1 = [W * .6, 74];
-  const D = 2300, t0 = performance.now();
-  const frame = now2 => {
-    const t = cl((now2 - t0) / D);
-    let x, y, ang;
-    if (t < .42) { const u = eo(t / .42); x = lerp(-150, P1[0], u); y = lerp(H * .46, P1[1], u) - Math.sin(u * Math.PI) * 40; ang = lerp(-18, -6, u); }
-    else { const u = ei((t - .42) / .58); x = lerp(P1[0], W + 380, u); y = lerp(P1[1], -H * 1.35, u); ang = lerp(-6, -38, cl(u * 1.6)); }
-    pl.style.transform = `translate(${x - 65}px,${y - 28}px) rotate(${ang}deg)`;
-    trail.style.transform = `translate(${x - 150}px,${y - 4}px) rotate(${ang}deg)`; trail.style.opacity = t < .42 ? .9 : .9 * (1 - cl((t - .42) / .3));
-    const r = ang * Math.PI / 180, tx = x - 58 * Math.cos(r), ty = y - 58 * Math.sin(r) + 4;
-    const v = cl((t - .47) / .53), w = ease(cl((t - .47) / .22));
-    const hx = lerp(hx0, tx - 70, w), hy = lerp(hy0, ty + 120, w);
-    old.style.transformOrigin = `${hx0}px ${hy0}px`;
-    old.style.transform = `translate(${hx - hx0}px,${hy - hy0}px) rotate(${16 * v}deg) scale(${1 - .18 * v})`;
-    const sag = t < .47 ? 46 * (1 - cl((t - .3) / .17)) + 8 : 4;
-    rope.setAttribute('d', `M${tx},${ty} Q${(tx + hx) / 2},${(ty + hy) / 2 + sag} ${hx},${hy}`);
-    rope.style.opacity = cl((t - .28) / .1);
-    const s = cl((t - .5) / .5); neu.style.transform = `scale(${.92 + .08 * ease(s)})`; neu.style.filter = `brightness(${.92 + .08 * s})`;
-    if (t < 1) requestAnimationFrame(frame);
-    else { ov.remove(); old.remove(); neu.style.transform = ''; neu.style.filter = ''; neu.style.zIndex = ''; }
-  };
-  requestAnimationFrame(frame);
+  const pin = $('.pin-d', ov), sh = $('.pin-sh', ov);
+  pin.style.left = (cx - 26) + 'px'; pin.style.top = (cy - 50) + 'px';
+  sh.style.left = (cx - 14) + 'px'; sh.style.top = (cy - 3) + 'px';
+  const drop = -(cy + 60);
+  pin.animate([
+    { transform: `translateY(${drop}px) scale(1,1.08)`, offset: 0, easing: 'cubic-bezier(.55,0,.9,.5)' },
+    { transform: 'translateY(0) scale(1.14,.86)', offset: .48, easing: 'cubic-bezier(.2,.8,.3,1)' },
+    { transform: 'translateY(-16px) scale(.96,1.05)', offset: .66, easing: 'cubic-bezier(.5,0,.8,.4)' },
+    { transform: 'translateY(0) scale(1.05,.95)', offset: .8 },
+    { transform: 'translateY(0) scale(1,1)', offset: 1 },
+  ], { duration: 560, fill: 'both' });
+  sh.animate([{ opacity: 0, transform: 'scale(.3)' }, { opacity: .35, transform: 'scale(1)', offset: .48 }, { opacity: .2, transform: 'scale(.8)', offset: .66 }, { opacity: .35, transform: 'scale(1)' }], { duration: 560, fill: 'both' });
+  const R = Math.ceil(Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy))) + 20;
+  const rev = neu.animate([{ clipPath: `circle(0px at ${cx}px ${cy}px)` }, { clipPath: `circle(${R}px at ${cx}px ${cy}px)` }], { duration: 460, delay: 470, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both' });
+  old.animate([{ transform: 'none', filter: 'none' }, { transform: 'scale(.97)', filter: 'brightness(.94)' }], { duration: 460, delay: 470, easing: 'ease-out', fill: 'both' });
+  pin.animate([{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.5)' }], { duration: 220, delay: 760, easing: 'ease-in', fill: 'forwards', composite: 'replace' });
+  sh.animate([{ opacity: .35 }, { opacity: 0 }], { duration: 200, delay: 760, fill: 'forwards' });
+  rev.finished.then(() => { neu.style.clipPath = ''; neu.style.zIndex = ''; rev.cancel(); setTimeout(() => { ov.remove(); old.remove(); }, 260); }).catch(() => { ov.remove(); old.remove(); neu.style.clipPath = ''; neu.style.zIndex = ''; });
 }
 function nav(name, arg) { NAV.stack.push([NAV.cur, NAV.arg]); show(name, arg, 'fwd'); }
 function back() { closeSheet(); const p = NAV.stack.pop(); if (p && p[0] && !['splash', 'onboard', 'account'].includes(p[0])) show(p[0], p[1], 'back'); else show('home', null, 'back'); }
@@ -1523,7 +1514,7 @@ SCREENS.onboard = {
   },
 };
 ACT.obNext = () => { const sl = $('#slides'); const i = Math.round(sl.scrollLeft / sl.clientWidth); if (i >= SLIDES.length - 1) return ACT.obSkip(); sl.scrollTo({ left: (i + 1) * sl.clientWidth, behavior: 'smooth' }); };
-ACT.obSkip = () => { if (S.me) return back(); try { localStorage.setItem('boardie-intro-v1', '1'); } catch { } planeTo(WEB && !S.uid ? 'auth' : 'account'); };
+ACT.obSkip = () => { if (S.me) return back(); try { localStorage.setItem('boardie-intro-v1', '1'); } catch { } pinTo(WEB && !S.uid ? 'auth' : 'account'); };
 
 // foto de perfil en edición (se sube al guardar)
 const ACC = { blob: null, preview: null, removed: false };
@@ -4912,7 +4903,7 @@ ACT.authGo = async () => {
       if (error) throw error;
       lsSet('boardie-had-account', '1');
       if (data.session) return startSession(data.session); // si el proyecto no pide confirmar el correo
-      planeTo('checkmail', { email, kind: 'signup' });
+      pinTo('checkmail', { email, kind: 'signup' });
     }
   } catch (e) {
     console.error(e); busy(b, false);
