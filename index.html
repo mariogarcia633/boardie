@@ -1640,7 +1640,8 @@ function afterBoot(me) {
     rerender();
   });
   homeSubscribe(); fxSubscribe();
-  if (me) { S.me = me; PROFILES[sid(S.uid)] = me; if (!routeFromHash()) reset('home'); }
+  const pin = !!S._pin; S._pin = false;
+  if (me) { S.me = me; PROFILES[sid(S.uid)] = me; if (!routeFromHash()) { if (pin) { NAV.stack = []; pinTo('home'); } else reset('home'); } }
   else show(WEB ? 'account' : 'onboard', null, 'fade');
 }
 
@@ -4803,9 +4804,12 @@ async function startSession(sess) {
   if (code) { lsSet(JOIN_KEY, null); try { history.replaceState(null, '', location.pathname + '#unirse-' + code); } catch { } }
   if (AUTH_URL.type === 'recovery') return show('newpass', { mode: 'recovery' }, 'fade');
   if (AUTH_URL.type === 'invite' && !lsGet('boardie-pw-' + u.id)) return show('newpass', { mode: 'invite' }, 'fade');
-  reset('splash');
+  // entrar con contraseña (desde «Entrar») o con el enlace del correo: el inicio llega con la chincheta
+  const pinNext = !!S._pin || ['magiclink', 'signup', 'email'].includes(AUTH_URL.type);
+  if (!S._pin) reset('splash');
+  S._pin = pinNext;
   const me = await getFresh('profiles/' + sid(S.uid), 12000);
-  if (me === '__timeout') { WEB_STARTED = false; return show('offline', null, 'fade'); }
+  if (me === '__timeout') { WEB_STARTED = false; S._pin = false; return show('offline', null, 'fade'); }
   afterBoot(me);
   if (!me && AUTH_URL.type === 'signup') setTimeout(() => toast('¡Correo confirmado! Ya casi está'), 500);
 }
@@ -4895,8 +4899,9 @@ ACT.authGo = async () => {
   busy(b, true, tab === 'login' ? 'Entrando…' : 'Creando tu cuenta…');
   try {
     if (tab === 'login') {
+      S._pin = true; // al entrar, la pantalla de inicio llega con la chincheta
       const { data, error } = await SB.auth.signInWithPassword({ email, password: pass });
-      if (error) throw error;
+      if (error) { S._pin = false; throw error; }
       lsSet('boardie-had-account', '1'); startSession(data.session);
     } else {
       const { data, error } = await SB.auth.signUp({ email, password: pass, options: { emailRedirectTo: redirectUrl(), data: { name } } });
