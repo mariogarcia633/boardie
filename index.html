@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' blob: data: https://xrerylcpdfyannxlhlgm.supabase.co wss://xrerylcpdfyannxlhlgm.supabase.co https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com https://es.wikipedia.org https://en.wikipedia.org https://commons.wikimedia.org https://nominatim.openstreetmap.org; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; font-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' blob: data: https://xrerylcpdfyannxlhlgm.supabase.co wss://xrerylcpdfyannxlhlgm.supabase.co https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com https://*.wikipedia.org https://commons.wikimedia.org https://nominatim.openstreetmap.org; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; font-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Boardie · Viajes en grupo, decididos entre todos</title>
 <meta name="description" content="Vuestro próximo viaje, decidido y organizado entre todos, en un solo lugar. Ideas, votos, plan día a día, reservas y cuentas del grupo, con Bellie.">
@@ -158,16 +158,18 @@ h1,h2,h3,p{margin:0}
 /* feed de ideas: historias arriba, grupos en mosaico */
 .ideas-sub{display:flex;align-items:center;gap:5px;font-size:13px;font-weight:800;color:var(--muted);margin:2px 2px 10px;flex-wrap:wrap}
 .ideas-sub .i{color:var(--orange)}
-.stories{display:flex;gap:12px;overflow-x:auto;padding:2px 2px 6px;margin:0 -18px 4px;padding-inline:18px;scrollbar-width:none}
+.stories{display:flex;gap:12px;overflow-x:auto;padding:2px 2px 6px;margin:0 -18px 4px;padding-inline:18px;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+.stories.dragging{cursor:grabbing}
+.stories.dragging .st{pointer-events:none}
+.stories img{-webkit-user-drag:none;user-select:none}
 .stories::-webkit-scrollbar{display:none}
 .st{display:grid;justify-items:center;gap:5px;flex:none;width:66px}
 .st-ring{width:66px;height:66px;border-radius:50%;background:var(--line);display:grid;place-items:center}
 .st-ring.on{background:var(--orange)}
 .st-ring .av{width:56px;height:56px;font-size:22px;box-shadow:0 0 0 2.5px var(--bg)}
 .st-ring.add{background:none;border:2px dashed color-mix(in srgb,var(--muted) 60%,transparent);color:var(--ink)}
-.st-n{display:flex;gap:3px;font-size:12px;font-weight:800;max-width:66px;white-space:nowrap}
+.st-n{display:flex;justify-content:center;font-size:12px;font-weight:800;max-width:66px;white-space:nowrap}
 .st-n span{overflow:hidden;text-overflow:ellipsis}
-.st-n small{font-size:12px;font-weight:800;color:var(--muted)}
 .mz-sec{margin-top:18px}
 .mz-sec h2{font-size:18px;font-weight:900;margin:0 2px 10px}
 .mz-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
@@ -561,7 +563,9 @@ claude-share{--claude-radius:999px;--claude-height:52px;--claude-font-family:"Nu
 .how.on{max-height:400px;opacity:1}
 .howopt{display:grid;gap:4px;justify-items:start;text-align:left;padding:14px;border-radius:20px;background:var(--card);border:2px solid var(--line);transition:border-color .2s,background .2s}
 .howopt .i{color:var(--orange)}.howopt b{font-size:15px}.howopt span{font-size:12px;color:var(--muted);font-weight:700}
-.howopt.sel{border-color:var(--ink);background:var(--selected)}
+.howopt.sel{border-color:var(--primary);background:var(--primary);color:var(--onprimary)}
+.howopt.sel span{color:color-mix(in srgb,var(--onprimary) 78%,transparent)}
+.howopt.sel .i{color:var(--orange)}
 .in.big{font-size:20px;font-weight:800;min-height:58px}
 /* mapa */
 .mapwrap{position:relative;border-radius:26px;overflow:hidden;border:1px solid var(--line);box-shadow:var(--shadow)}
@@ -2012,14 +2016,14 @@ function titleFromUrl(u) {
 }
 function ideaForm(i) {
   const edit = !!i;
-  const F = { how: edit ? 'escribir' : null, title: i ? i.title : '', link: i ? i.link || '' : '', photo: i ? i.photo || '' : '', cat: i ? i.cat : null, catManual: edit, place: i ? i.place || '' : '', cost: i ? i.cost ?? '' : '', duration: i ? i.duration || '' : '', note: i ? i.note || '' : '', more: edit };
+  const F = { open: !edit, how: edit ? 'escribir' : null, title: i ? i.title : '', link: i ? i.link || '' : '', photo: i ? i.photo || '' : '', cat: i ? i.cat : null, catManual: edit, place: i ? i.place || '' : '', cost: i ? i.cost ?? '' : '', duration: i ? i.duration || '' : '', note: i ? i.note || '' : '', more: edit };
   const el = openSheet({ title: edit ? 'Editar idea' : 'Nueva idea', full: true, html: `<form id="ideaF" class="stack" style="gap:14px"></form>` });
   const f = $('#ideaF', el);
   const guess = () => F.catManual ? F.cat : (guessCat(F.title + ' ' + F.place + ' ' + F.note, IDEA_CATS) || F.cat || 'otro');
   const draw = (focus) => {
     const cat = guess(); const c = CATS[cat] || CATS.otro;
     f.innerHTML = `
-    ${!F.how ? `<button type="button" class="addbox" data-a="ifOpen" aria-expanded="false"><span class="addplus">${ic('plus', 'lg')}</span><b>Añade tu plan</b><span class="small muted" style="font-weight:700">Un sitio, una actividad, un antojo…</span></button>` : ''}
+    ${!F.how && !F.open ? `<button type="button" class="addbox" data-a="ifOpen" aria-expanded="false"><span class="addplus">${ic('plus', 'lg')}</span><b>Añade tu plan</b><span class="small muted" style="font-weight:700">Un sitio, una actividad, un antojo…</span></button>` : ''}
     ${F.how === null && F.open ? '' : ''}
     <div class="how ${F.open || F.how ? 'on' : ''}" role="list">${HOW.map(([k, n, icn, d]) => `<button type="button" role="listitem" class="howopt ${F.how === k ? 'sel' : ''}" data-a="ifHow" data-k="${k}">${ic(icn)}<b>${n}</b><span>${d}</span></button>`).join('')}</div>
     ${F.how ? `<div class="howbody in-fade">${howBody()}</div>` : ''}
@@ -2365,10 +2369,32 @@ function mzGroup(list, gi) {
 function storiesRow() {
   const mine = id => T.ideas.filter(i => i.by === id);
   const pend = id => mine(id).some(i => !votesFor(i.id).mine && i.status !== 'discarded');
-  const st = (inner, name, n, on, a, extra = '') => `<button class="st" data-a="${a}"${extra}><span class="st-ring${on ? ' on' : ''}">${inner}</span><span class="st-n"><span>${esc(name)}</span>${n ? `<small>· ${n}</small>` : ''}</span></button>`;
+  const st = (inner, name, on, a, extra = '') => `<button class="st" data-a="${a}"${extra}><span class="st-ring${on ? ' on' : ''}">${inner}</span><span class="st-n"><span>${esc(name)}</span></span></button>`;
   const me = ME();
-  return `<div class="stories">${st(avatar('bellie', 'lg'), 'Bellie', mine('bellie').length, pend('bellie'), 'askIdeas', ' aria-label="Pedir ideas a Bellie"')}${T.members.map(m => st(avatar(m, 'lg'), m.id === me ? 'Tú' : memberName(m), mine(m.id).length, m.id !== me && pend(m.id), 'memberInfo', ` data-id="${esc(m.id)}"`)).join('')}<button class="st" data-a="invite"><span class="st-ring add">${ic('userplus')}</span><span class="st-n"><span>Invitar</span></span></button></div>`;
+  return `<div class="stories">${st(avatar('bellie', 'lg'), 'Bellie', pend('bellie'), 'askIdeas', ' aria-label="Pedir ideas a Bellie"')}${T.members.map(m => st(avatar(m, 'lg'), m.id === me ? 'Tú' : memberName(m), m.id !== me && pend(m.id), 'memberInfo', ` data-id="${esc(m.id)}"`)).join('')}<button class="st" data-a="invite"><span class="st-ring add">${ic('userplus')}</span><span class="st-n"><span>Invitar</span></span></button></div>`;
 }
+// fila de personas del feed: también se arrastra en horizontal con el ratón (con el dedo ya se desliza)
+(() => {
+  let d = null;
+  document.addEventListener('pointerdown', e => {
+    const row = e.target.closest && e.target.closest('.stories');
+    if (!row || e.pointerType === 'touch' || e.button !== 0) return;
+    d = { row, x: e.clientX, s: row.scrollLeft, moved: false };
+  });
+  document.addEventListener('pointermove', e => {
+    if (!d) return; const dx = e.clientX - d.x;
+    if (!d.moved && Math.abs(dx) < 6) return;
+    d.moved = true; d.row.classList.add('dragging'); d.row.scrollLeft = d.s - dx;
+  });
+  const end = () => {
+    if (!d) return; const moved = d.moved; d.row.classList.remove('dragging'); d = null;
+    if (!moved) return;
+    const eat = ev => { ev.stopPropagation(); ev.preventDefault(); };
+    document.addEventListener('click', eat, { capture: true, once: true });
+    setTimeout(() => document.removeEventListener('click', eat, true), 300);
+  };
+  document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
+})();
 function tabIdeas() {
   const all = [...T.ideas].filter(i => i.status !== 'discarded').sort((a, b) => (b.status === 'chosen') - (a.status === 'chosen') || score(b.id) - score(a.id) || (b.createdAt || 0) - (a.createdAt || 0));
   const sub = `<p class="ideas-sub">${ic('pin', 'sm')}<span>${esc(T.trip.dest || 'Destino por decidir')}</span><span>· ${esc(fmtRange(T.trip))} · ${esc(countdown(T.trip))}</span></p>`;
@@ -2767,7 +2793,7 @@ const STOP_W = new Set('de del la las el los en por para con y a al un una unos 
 const sigWords = s => nz(s || '').split(/[^a-z0-9ñ]+/).filter(w => w.length > 3 && !STOP_W.has(w));
 // banderas, escudos, mapas o logos no sirven como foto de un sitio
 const BAD_IMG = /(bandera|flag|escudo|coat[_ ]of[_ ]arms|blas[oó]n|mapa|_map|map_|locator|localizaci|location|logo|seal|emblem|sello|signature|firma|\.svg)/i;
-const IMG_V = 3;
+const IMG_V = 4;
 function ideaImg(i) {
   if (i.photo && String(i.photo).startsWith('data:image/')) return { url: i.photo, own: true };
   const stale = i.img && (i.img.v || 1) < IMG_V && !/^(web|[\w.-]+\.[a-z]{2,})$/i.test(i.img.src || '') ;
@@ -2801,38 +2827,75 @@ async function commonsSearch(q) {
     .filter(p => p.info.thumburl && /jpe?g/i.test(p.info.mime || p.info.url || '') && !BAD_IMG.test(p.info.url || ''));
 }
 const overlap = (title, keys) => sigWords(title).filter(w => keys.has(w)).length;
+// idioma de la Wikipedia local según el destino (sus artículos suelen tener la mejor foto del sitio)
+const DEST_LANG = { 'lisboa|oporto|porto|portugal|sintra|brasil|rio de janeiro|sao paulo': 'pt', 'roma|italia|florencia|venecia|milan|napoles|sicilia|toscana': 'it', 'paris|francia|lyon|niza|marsella|burdeos': 'fr', 'berlin|alemania|munich|hamburgo|viena|austria|zurich': 'de', 'amsterdam|holanda|paises bajos|rotterdam': 'nl', 'seul|seoul|corea|busan': 'ko', 'tokio|tokyo|japon|kioto|osaka': 'ja' };
+const destLang = d => { const s = nz(d); for (const [k, l] of Object.entries(DEST_LANG)) if (k.split('|').some(x => s.includes(x))) return l; return null; };
+// palabras que identifican un sitio (incluye las cortas como «LX» o «Top»)
+const KW_STOP = new Set([...STOP_W, 'the', 'of', 'and', 'at', 'in', 'on', 'to', 'by', 'da', 'do', 'das', 'dos', 'di', 'du', 'des', 'le', 'les', 'et', 'atardecer', 'anochecer', 'amanecer', 'mediodia']);
+const kw = s => nz(s || '').split(/[^a-z0-9ñ]+/).filter(w => w.length > 1 && !KW_STOP.has(w));
+// palabras comunes en otros idiomas, para reconocer «Gwangjang Market» como «Mercado de Gwangjang»
+const KW_SYN = { mercado: 'market mercato marche markt', museo: 'museum museu musee museo', palacio: 'palace palazzo palais palast palacio', torre: 'tower tour turm torre', templo: 'temple tempio tempel', iglesia: 'church chiesa eglise kirche igreja', catedral: 'cathedral cattedrale cathedrale dom', puente: 'bridge ponte pont brucke', parque: 'park parco parc', castillo: 'castle castello chateau schloss castelo', plaza: 'square piazza place platz praca', mirador: 'viewpoint miradouro belvedere', playa: 'beach praia spiaggia plage strand', jardin: 'garden giardino jardin garten jardim', lago: 'lake lac', monasterio: 'monastery mosteiro monastero', fuente: 'fountain fontana fontaine', calle: 'street rua via rue strasse' };
+const stem = w => w.length > 4 && w.endsWith('s') ? w.slice(0, -1) : w;
+const kwSyn = keys => { const out = new Set(); for (const k of keys) { out.add(stem(k)); if (KW_SYN[k]) KW_SYN[k].split(' ').forEach(w => out.add(stem(w))); } return out; };
+// de todos los resultados, el que mejor nombra el sitio: más palabras en común, menos de sobra y, mejor, del propio destino
+function pickBest(cands, keys, need, dw) {
+  let best = null, bs = -1; const all = kwSyn(keys);
+  for (const c of cands) {
+    const w = kw(c.title.replace(/\(.*?\)/g, ' ')).filter(t => !dw.includes(t)).map(stem); if (!w.length) continue;
+    const hit = w.filter(t => all.has(t)); const ov = new Set(hit).size; const prec = ov / w.length;
+    if (!(ov >= need || (ov >= 1 && prec === 1 && hit.some(t => t.length >= 8)))) continue;
+    // mejor el artículo principal que «(barrio)», «(estación)»…
+    const sc = ov * 10 + prec * 5 + (kw(c.title).some(t => dw.includes(t)) ? 2 : 0) - (/\(/.test(c.title) ? 4 : 0) - c.k * 0.1;
+    if (sc > bs) { bs = sc; best = c; }
+  }
+  return best;
+}
+async function wikiCands(langs, qs) {
+  const okThumb = p => p.thumbnail && p.thumbnail.source && !BAD_IMG.test(p.thumbnail.source);
+  const jobs = []; for (const lang of langs) for (const q of qs) jobs.push(wikiSearch(lang, q.trim()).then(ps => ps.filter(okThumb).map((p, k) => ({ title: p.title, k, url: p.thumbnail.source, page: p.fullurl || `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(p.title)}` }))).catch(() => []));
+  return (await Promise.all(jobs)).flat();
+}
 async function findIdeaImage(i, dest) {
   // la web del sitio
   if (i.link && /^https:\/\//.test(i.link) && typeof SB !== 'undefined' && SB && S.mode === 'remote') {
     try { const { data } = await SB.functions.invoke('og-image', { body: { url: i.link } }); if (data && data.image) return { url: data.image, src: data.site || 'web', page: i.link }; } catch { }
   }
-  const dw = sigWords(dest);
-  const keys = new Set([...sigWords(i.place), ...sigWords(i.title)].filter(w => !dw.includes(w)));
-  const need = Math.min(2, keys.size);
-  const tries = [];
-  if (need) tries.push(`${[...keys].join(' ')} ${dest}`);
-  if (i.place && nz(i.place) !== nz(dest)) tries.push(`${i.place} ${dest}`);
-  if (need) {
-    // 1) Wikimedia Commons: fotos cuyo nombre nombra el sitio
-    for (const q of tries) {
+  const dw = kw(dest);
+  // palabras del nombre del plan (lo que lo identifica); el barrio solo sirve como pista
+  const tkeys = new Set(kw(i.title).filter(w => !dw.includes(w)));
+  const pkeys = new Set(kw(i.place).filter(w => !dw.includes(w)));
+  const langs = [...new Set(['es', 'en', destLang(dest)].filter(Boolean))];
+  const asImg = (c, generic) => ({ url: c.url, src: 'Wikipedia', page: c.page, title: c.title, ...(generic ? { generic: true } : {}) });
+  if (tkeys.size) {
+    const need = Math.min(2, tkeys.size);
+    const tq = [...tkeys].join(' ');
+    const longest = [...tkeys].sort((a, b) => b.length - a.length)[0];
+    // 1) la foto principal del artículo de Wikipedia del propio sitio (en español, inglés y el idioma del destino)
+    const hit = pickBest(await wikiCands(langs, [`${tq} ${dest}`, tq, ...(tkeys.size > 1 && longest.length >= 8 ? [longest] : [])]), tkeys, need, dw);
+    if (hit) return asImg(hit);
+    // 2) fotos de Wikimedia Commons cuyo nombre nombra el sitio
+    for (const q of [`${tq} ${dest}`, tq]) {
       let fs = []; try { fs = await commonsSearch(q.trim()); } catch { }
-      const hit = fs.find(f => overlap(f.title, keys) >= need);
-      if (hit) return { url: hit.info.thumburl, src: 'Wikimedia Commons', page: hit.info.descriptionurl || '', title: hit.title };
+      const all = kwSyn(tkeys); const c = fs.find(f => new Set(kw(f.title).map(stem).filter(w => all.has(w))).size >= need);
+      if (c) return { url: c.info.thumburl, src: 'Wikimedia Commons', page: c.info.descriptionurl || '', title: c.title };
     }
-    // 2) la foto principal del artículo de Wikipedia
-    for (const lang of ['es', 'en']) {
-      for (const q of tries) {
-        let pages = []; try { pages = await wikiSearch(lang, q.trim()); } catch { }
-        const hit = pages.find(p => p.thumbnail && p.thumbnail.source && !BAD_IMG.test(p.thumbnail.source) && overlap(p.title, keys) >= need);
-        if (hit) return { url: hit.thumbnail.source, src: 'Wikipedia', page: hit.fullurl || `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(hit.title)}`, title: hit.title };
-      }
+    // 3) la palabra más concreta del nombre (p. ej. «tranvía») junto al destino
+    if (tkeys.size > 1) {
+      const c = (await wikiCands(langs, [`${longest} ${dest}`])).find(c => kw(c.title).includes(longest) && (!dw.length || kw(c.title).some(w => dw.includes(w))));
+      if (c) return asImg(c);
     }
   }
-  // 3) si no hay nada concreto: una foto del destino (que de verdad sea del destino)
-  if (dest && dw.length) {
+  // 4) el barrio o la zona del plan
+  if (pkeys.size) {
+    const c = pickBest(await wikiCands(langs, [`${i.place} ${dest}`]), pkeys, Math.min(2, pkeys.size), dw);
+    if (c) return asImg(c, true);
+  }
+  // 5) si no hay nada concreto: una foto del destino (que de verdad sea del destino)
+  const dws = sigWords(dest);
+  if (dest && dws.length) {
     let fs = []; try { fs = await commonsSearch(`${dest} panorámica`); } catch { }
-    let hit = fs.find(f => overlap(f.title, new Set(dw)) >= 1);
-    if (!hit) { try { fs = await commonsSearch(dest); } catch { } hit = fs.find(f => overlap(f.title, new Set(dw)) >= 1); }
+    let hit = fs.find(f => overlap(f.title, new Set(dws)) >= 1);
+    if (!hit) { try { fs = await commonsSearch(dest); } catch { } hit = fs.find(f => overlap(f.title, new Set(dws)) >= 1); }
     if (hit) return { url: hit.info.thumburl, src: 'Wikimedia Commons', page: hit.info.descriptionurl || '', title: hit.title, generic: true };
   }
   return null;
