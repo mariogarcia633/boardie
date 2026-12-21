@@ -340,7 +340,6 @@ textarea.in{min-height:92px;resize:vertical}
 .bk-c{width:18px;height:18px;border-radius:50%;border:2px solid color-mix(in srgb,var(--muted) 55%,transparent);flex:none}
 .bk-ok{display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:0 12px 0 9px;border-radius:999px;background:#2E9E6A;color:#fff;font-size:13px;font-weight:900}
 .bk-ok .i{stroke-width:3}
-@media (prefers-reduced-motion:no-preference){.bk-ok{animation:pop .35s var(--ease)}}
 
 /* bookings */
 .bk{display:flex;gap:12px;align-items:center;padding:12px;border-radius:20px;background:var(--card);border:1px solid var(--line);text-align:left;width:100%}
@@ -3809,7 +3808,15 @@ function bookRow(it, k, di) {
   if (it.booked) return `<div class="sbk on"><button class="bk-ok" data-a="bookStop" data-day="${di}" data-k="${k}" aria-pressed="true" title="Toca para desmarcar">${ic('check', 'sm')}Reservada</button></div>`;
   return `<div class="sbk"><a class="bk-go" href="${esc(bookUrl(it))}" target="_blank" rel="noopener">${ic('ticket', 'sm')}Reservar${ic('arrow', 'sm')}</a><button class="bk-tg" data-a="bookStop" data-day="${di}" data-k="${k}" aria-pressed="false"><span class="bk-c" aria-hidden="true"></span>Reservada</button></div>`;
 }
-ACT.bookStop = t => { dayOf(t); const k = +t.dataset.k; let on = false; savePlan(p => { const it = p.days[T.day].items[k]; it.booked = !it.booked; on = it.booked; }); };
+ACT.bookStop = t => {
+  dayOf(t); const k = +t.dataset.k, di = T.day; let on = false;
+  savePlan(p => { const it = p.days[di].items[k]; it.booked = !it.booked; on = it.booked; });
+  // la animación, solo en la parada que se acaba de marcar (el plan se redibuja entero)
+  if (on && !matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(() => requestAnimationFrame(() => {
+    const b = $$('.bk-ok', NAV.el).find(x => +x.dataset.day === di && +x.dataset.k === k);
+    if (b && b.animate) b.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.25)', offset: .4 }, { transform: 'scale(1)' }], { duration: 350, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  }));
+};
 function stopHtml(it, k, di) {
   const ck = stopCat(it), c = PCATS[ck] || PCATS.otro; const bk = bookable(it) && (it.booked || !it.done);
   return `<div class="row srow" data-k="${k}" style="align-items:flex-start;gap:8px;--sd:${CDARK[ck] || CDARK.otro}"><span class="grip" data-day="${di}" role="button" tabindex="0" aria-label="Arrastrar para mover «${esc(it.title)}»"></span><div class="stop-col" style="--sc:${c.c}"><button class="stop ${it.done ? 'done' : ''}${bk ? ' has-bk' : ''}" data-a="${WEB ? 'openStop' : 'editStop'}" data-day="${di}" data-k="${k}" style="--sc:${c.c};--sd:${CDARK[ck] || CDARK.otro}"><span class="row" style="gap:6px"><span class="t">${esc(it.time || '—')}</span><span class="sc">${ic(c.i, 'sm')}${esc(c.n)}</span></span><h4>${esc(it.title)}</h4>${it.note ? `<p>${esc(it.note)}</p>` : ''}${it.place ? `<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:4px">${it.place ? `<span class="tag">${ic('pin', 'sm')}${esc(it.place)}</span>` : ''}${it.id && filesOf('stop', it.id).length ? `<span class="tag">${ic('clip', 'sm')}${filesOf('stop', it.id).length} ${filesOf('stop', it.id).length === 1 ? 'documento' : 'documentos'}</span>` : ''}</div>` : (it.id && filesOf('stop', it.id).length ? `<div class="row" style="gap:6px;margin-top:4px"><span class="tag">${ic('clip', 'sm')}${filesOf('stop', it.id).length} ${filesOf('stop', it.id).length === 1 ? 'documento' : 'documentos'}</span></div>` : '')}</button>${bk ? bookRow(it, k, di) : ''}</div><button class="check" data-a="doneStop" data-day="${di}" data-k="${k}" aria-pressed="${!!it.done}" aria-label="Marcar como hecho" style="margin-top:12px">${ic('check', 'sm')}</button></div>`;
