@@ -174,7 +174,7 @@ h1,h2,h3,p{margin:0}
 .mz-cols>div{display:grid;gap:12px}
 .mz{position:relative;display:block;width:100%;border-radius:20px;overflow:hidden;box-shadow:var(--shadow);text-align:left;transition:transform .15s}
 .mz:active{transform:scale(.97)}
-.mz-img{position:absolute;inset:0;display:grid;place-items:center}
+.mz .mz-img{position:absolute;inset:0;display:grid;place-items:center}
 .mz-img>.i{position:absolute;top:12px;right:12px;width:24px;height:24px;stroke-width:1.9;opacity:.75}
 .mz-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
 .mz-tag{position:absolute;top:9px;left:9px;z-index:2;display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:900;padding:4px 10px;border-radius:99px;line-height:1.2}
@@ -188,10 +188,10 @@ h1,h2,h3,p{margin:0}
 .mz-one .mz{width:100%}
 .mz .img-cat{left:auto;bottom:auto;top:8px;right:8px}
 .fab-space{height:76px}
-.fab{position:absolute;right:18px;bottom:calc(100% + 14px);z-index:6;width:60px;height:60px;border-radius:50%;background:var(--orange);color:#fff;display:grid;place-items:center;box-shadow:0 8px 20px rgba(253,109,39,.35);transition:transform .15s,opacity .2s}
-.fab:active{transform:scale(.92)}
-.fab[hidden]{display:none}
-.fab .i{width:28px;height:28px;stroke-width:2.6}
+.ideas-fab{position:absolute;right:18px;bottom:calc(100% + 14px);z-index:6;width:60px;height:60px;border-radius:50%;background:var(--orange);color:#fff;display:grid;place-items:center;box-shadow:0 8px 20px rgba(253,109,39,.35);transition:transform .15s,opacity .2s}
+.ideas-fab:active{transform:scale(.92)}
+.ideas-fab[hidden]{display:none}
+.ideas-fab .i{width:28px;height:28px;stroke-width:2.6}
 .idea{display:flex;gap:12px;align-items:center;padding:10px;border-radius:22px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);transition:transform .15s;text-align:left;width:100%}
 .idea:active{transform:scale(.985)}
 .thumb{width:86px;height:82px;border-radius:16px;flex:none;overflow:hidden;display:grid;place-items:center;position:relative}
@@ -2294,7 +2294,7 @@ SCREENS.trip = {
     const R = { ideas: tabIdeas, votos: tabVotes, plan: tabPlan, reservas: tabBookings, cuentas: tabMoney }[T.tab];
     return `${T.id === DEMO_ID ? `<div class="demo-bar">${ic('spark', 'sm')}<span class="grow">Modo demo · lo que cambies no se guarda</span><button class="link small" data-a="resetDemo">Reiniciar</button></div>` : ''}${newsCard()}${T.tab === 'plan' ? hoyCard() + endCard() : ''}<div class="tabc">${R()}</div>`;
   },
-  after: () => `<button class="fab" data-a="newIdea" aria-label="Añadir idea"${T.tab === 'ideas' ? '' : ' hidden'}>${ic('plus')}</button><nav class="tabbar" role="tablist">${TABS.map(([k, n, i]) => `<button class="tab tb-${k}${k === 'votos' ? ' vb-' + (T.voteBadge || 'ok') : ''}" role="tab" data-a="tab" data-t="${k}" aria-selected="${T.tab === k}" aria-label="${n}" title="${n}">${ic(i)}</button>`).join('')}</nav>`,
+  after: () => `<button class="ideas-fab" data-a="newIdea" aria-label="Añadir idea"${T.tab === 'ideas' ? '' : ' hidden'}>${ic('plus')}</button><nav class="tabbar" role="tablist">${TABS.map(([k, n, i]) => `<button class="tab tb-${k}${k === 'votos' ? ' vb-' + (T.voteBadge || 'ok') : ''}" role="tab" data-a="tab" data-t="${k}" aria-selected="${T.tab === k}" aria-label="${n}" title="${n}">${ic(i)}</button>`).join('')}</nav>`,
   mount(el, a) { T.tab = a.tab || 'ideas'; setTimeout(() => afterTripRender(el), 60); },
   refreshed(el) { afterTripRender(el); },
   leave(a, to) { if (!['invite', 'trip'].includes(to)) { /* mantener suscripción hasta salir a inicio */ } if (to === 'home') tripUnsub(); },
@@ -2307,7 +2307,7 @@ ACT.tab = t => {
   const c = $('.tabc', b); if (c) { c.style.animation = 'none'; c.style.transform = `translateX(${dir * 24}px)`; c.style.opacity = 0; requestAnimationFrame(() => { c.style.transition = 'transform .32s var(--ease),opacity .32s'; c.style.transform = ''; c.style.opacity = 1; }); }
   if (k === 'votos') T.voteBadge = ['ok', 'no', 'q'][Math.floor(Math.random() * 3)];
   const aft = $('.after', NAV.el); if (aft) aft._h = SCREENS.trip.after(NAV.arg);
-  const fab = $('.fab', NAV.el); if (fab) fab.hidden = k !== 'ideas';
+  const fab = $('.ideas-fab', NAV.el); if (fab) fab.hidden = k !== 'ideas';
   $$('.tab', NAV.el).forEach(x => { const on = x.dataset.t === k; x.setAttribute('aria-selected', String(on)); x.classList.remove('go'); if (x.dataset.t === 'votos') x.className = x.className.replace(/vb-\w+/, 'vb-' + (T.voteBadge || 'ok')); if (on) { void x.offsetWidth; x.classList.add('go'); clearTimeout(x._go); x._go = setTimeout(() => x.classList.remove('go'), 1500); } });
   afterTripRender(NAV.el);
 };
